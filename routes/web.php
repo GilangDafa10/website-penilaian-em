@@ -1,13 +1,12 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\PenilaianController;
-use App\Http\Controllers\UserProfilController;
-use App\Http\Controllers\HasilNilaiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HasilNilaiController;
+use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserProfilController;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-
 
 Route::get('/', function () {
     return Inertia::render('Login');
@@ -29,6 +28,7 @@ Route::middleware('role:Admin')->group(function () {
         'destroy' => 'userControl.destroy',
     ]);
     Route::get('/hasilnilai', [HasilNilaiController::class, 'index'])->name('hasilnilai.index');
+    Route::get('/penilaian/{nim}', [PenilaianController::class, 'show'])->name('penilaian.show');
 });
 
 Route::get('/dashboard', [AuthController::class, 'showDashboard'])->name('dashboard');
@@ -37,7 +37,6 @@ Route::group(['middleware' => 'role:Kahim,Wakahim,Kabid,Kadiv,Staff'], function 
     Route::get('/penilaian', [PenilaianController::class, 'index'])->name('penilaian.index');
     Route::get('/penilaian/create/{nim}', [PenilaianController::class, 'create'])->name('penilaian.create');
     Route::post('/penilaian', [PenilaianController::class, 'store'])->name('penilaian.store');
-    Route::get('/penilaian/{nim}', [PenilaianController::class, 'show'])->name('penilaian.show');
     Route::get('/profil', [UserProfilController::class, 'show'])->name('userProfil.show');
     Route::post('/profil', [UserProfilController::class, 'updatePassword'])->name('userProfil.update-password');
 });

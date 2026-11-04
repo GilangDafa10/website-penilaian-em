@@ -12,8 +12,10 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $primaryKey = 'id_user';
-public $incrementing = true;   // 🔥 WAJIB
-protected $keyType = 'int';    // 🔥 WAJIB
+
+    public $incrementing = true;   // 🔥 WAJIB
+
+    protected $keyType = 'int';    // 🔥 WAJIB
 
     protected $fillable = [
         'nim',
@@ -22,6 +24,8 @@ protected $keyType = 'int';    // 🔥 WAJIB
         'role_id',
         'id_jabatan',
     ];
+
+    protected $hidden = ['password', 'remember_token'];
 
     public function role()
     {
