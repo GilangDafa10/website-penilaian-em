@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SubmitEvaluation;
 use App\Models\Kriteria;
 use App\Models\Penilaian;
 use App\Models\User;
@@ -50,40 +51,18 @@ class PenilaianController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, SubmitEvaluation $submission)
     {
-        $user = $request->user();
-
-        $request->validate([
-            'nim_dinilai' => 'required|exists:users,nim',
-            'nilai' => 'required|array|min:1',
-            'nilai.*' => 'required|integer|between:1,5',
+        $validated = $request->validate([
+            'nim_dinilai' => 'required|string|exists:users,nim',
+            'nilai' => 'required|array',
         ]);
 
-        $targetUser = User::where('nim', $request->nim_dinilai)->firstOrFail();
-
-        $this->eligibility->authorize($user, $targetUser);
-
-        $sudahPernilai = Penilaian::where('id_penilai', $user->id_user)
-            ->where('id_dinilai', $targetUser->id_user)
-            ->exists();
-
-        if ($sudahPernilai) {
-            return back()->withErrors(['error' => 'Anda sudah pernah menilai '.$targetUser->nama.'. Penilaian hanya dapat dilakukan sekali.']);
-        }
-
-        foreach ($request->nilai as $kriteriaId => $skor) {
-            Penilaian::create([
-                'id_penilai' => $user->id_user,
-                'id_dinilai' => $targetUser->id_user,
-                'id_kriteria' => $kriteriaId,
-                'skor' => $skor,
-                'tanggal_penilaian' => now(),
-            ]);
-        }
+        $targetUser = User::where('nim', $validated['nim_dinilai'])->firstOrFail();
+        $submission->submit($request->user(), $targetUser, $validated['nilai']);
 
         return redirect()
-            ->route('penilaian.index', $targetUser->nim)
+            ->route('penilaian.index')
             ->with('success', 'Penilaian berhasil disimpan.');
     }
 
