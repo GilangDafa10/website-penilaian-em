@@ -6,9 +6,7 @@ use App\Models\Jabatan;
 use App\Models\Kriteria;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 abstract class EvaluationTestCase extends TestCase
@@ -17,7 +15,7 @@ abstract class EvaluationTestCase extends TestCase
     {
         parent::setUp();
 
-        // Isolate authorization tests from the existing broken migration chain.
+        // Use the complete production migration chain on an isolated in-memory DB.
         // This connection can never touch the application's configured database.
         config([
             'database.default' => 'evaluation_authorization',
@@ -29,22 +27,7 @@ abstract class EvaluationTestCase extends TestCase
             'session.driver' => 'array',
         ]);
 
-        foreach ([
-            '0001_01_01_000000_create_users_table.php',
-            '2025_09_22_082613_create_jabatans_table.php',
-            '2025_09_22_082735_create_kriterias_table.php',
-            '2025_09_22_082826_create_penilaians_table.php',
-            '2026_11_04_000001_add_unique_evaluation_scores.php',
-        ] as $migration) {
-            (require database_path('migrations/'.$migration))->up();
-        }
-
-        // Supply the runtime columns missing from the committed migrations.
-        Schema::table('users', fn (Blueprint $table) => $table->unsignedBigInteger('id_jabatan')->nullable());
-        Schema::table('jabatans', function (Blueprint $table) {
-            $table->renameColumn('divisi_bidang', 'divisi');
-            $table->string('bidang')->nullable();
-        });
+        $this->artisan('migrate', ['--force' => true])->assertSuccessful();
 
         foreach (['Kahim', 'Wakahim', 'Kabid', 'Kadiv', 'Staff', 'Admin', 'Unknown'] as $index => $role) {
             // Deliberately use IDs different from the old hard-coded role IDs.
@@ -75,7 +58,6 @@ abstract class EvaluationTestCase extends TestCase
             'role_id' => Role::where('nama_role', $role)->value('id'),
             'id_jabatan' => $jabatan?->getKey(),
         ]);
-        $user->id_role = $user->role_id; // Legacy required column in the initial migration.
         $user->save();
 
         return $user;

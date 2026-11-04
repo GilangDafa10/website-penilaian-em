@@ -1,61 +1,72 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Website Penilaian EM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi penilaian anggota organisasi menggunakan Laravel 12, Inertia 2, Vue 3, Tailwind CSS 4, dan Vite 7.
 
-## About Laravel
+## Menjalankan instalasi baru
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Prasyarat: PHP 8.2+ dengan PDO SQLite atau MySQL, Composer, serta Node.js 20.19+ atau 22.12+.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Instal dependensi dengan `composer install` dan `npm ci`.
+2. Salin `.env.example` ke `.env` jika belum ada, kemudian jalankan `php artisan key:generate`.
+3. Atur koneksi database. SQLite cocok untuk pengembangan; buat file `database/database.sqlite` dan isi `DB_CONNECTION=sqlite`. Untuk MySQL, buat database kosong dan isi `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD`.
+4. Untuk membuat Admin pertama, isi `SEED_ADMIN_NIM`, `SEED_ADMIN_NAME`, dan `SEED_ADMIN_PASSWORD` di lingkungan lokal. Password harus unik dengan panjang minimal 12 karakter. Seeder tidak menyediakan password bersama dan tidak mengganti akun/password yang sudah ada.
+5. Jalankan `php artisan migrate --seed`.
+6. Jalankan `npm run build`, lalu `php artisan serve`. Untuk pengembangan frontend, jalankan `npm run dev` di terminal lain.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Seeder selalu menyiapkan enam role. Pada lingkungan local/testing dengan tabel yang masih kosong, seeder juga menyediakan jabatan dan tiga kriteria berlabel **Contoh** untuk pengujian. Data ini bukan rubrik resmi. Lingkungan production tidak diisi jabatan/kriteria contoh. Siapkan struktur organisasi dan rubrik resmi sebelum penilaian nyata; formulir menolak penyimpanan jika belum ada kriteria.
 
-## Learning Laravel
+Setelah Admin pertama dibuat, kosongkan variabel bootstrap Admin dari konfigurasi lingkungan. Mengulang seeder tidak mengubah profil/password Admin yang sudah ada, tidak mempromosikan pengguna non-Admin, dan tidak mengganti rubrik yang sudah tersedia.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Memperbarui instalasi yang sudah berisi data
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Cadangkan database terlebih dahulu. Perbarui dependensi, kemudian jalankan `php artisan migrate` dan `npm run build`. Jangan memakai `migrate:fresh` atau `migrate:reset` pada database yang ingin dipertahankan.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Migrasi baru menambahkan unique constraint untuk NIM dan kombinasi penilai–target–kriteria, dukungan remember-me, serta memperbolehkan pengguna tanpa jabatan. Jika ditemukan NIM atau nilai duplikat, migrasi berhenti tanpa menghapus data. Tinjau sumber duplikasi dan tentukan koreksi secara manual sebelum mencoba kembali. Data penilaian parsial lama juga tidak diganti otomatis.
 
-## Laravel Sponsors
+Perbaikan migrasi historis ditujukan untuk instalasi baru. Instalasi lama menerima perubahan skema melalui migrasi tambahan. Menghapus jabatan akan melepas penempatan pengguna, bukan menghapus akun mereka. Menghapus pengguna melalui menu Admin tetap menghapus penilaian yang terkait berdasarkan foreign key; konfirmasi tindakan dengan cermat.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Aturan akses
 
-### Premium Partners
+- Admin mengelola pengguna dan melihat hasil. Admin tidak memberikan penilaian.
+- Kahim/Wakahim menilai pimpinan selain dirinya sendiri, tidak termasuk Staff dan Admin.
+- Kabid menilai Kahim/Wakahim dan anggota dalam bidang yang sama.
+- Kadiv menilai Kahim/Wakahim, Kabid dalam bidang yang sama, dan Staff dalam bidang serta divisi yang sama.
+- Staff menilai Kahim/Wakahim, Kabid dalam bidang yang sama, dan Kadiv/Staff dalam bidang serta divisi yang sama.
+- Diri sendiri, target Admin, dan target dengan role tidak dikenal selalu ditolak.
+- Data organisasi kosong tidak memberikan izin berdasarkan kecocokan nilai kosong. Penempatan yang belum lengkap membatasi target yang tersedia.
+- Hasil hanya dapat dilihat Admin, termasuk hasil milik pengguna sendiri. URL detail lama mengarahkan Admin ke rekap.
+- Admin tidak dapat menghapus akun yang sedang digunakan atau menurunkan role Admin terakhir.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Otorisasi daftar, form, dan request penyimpanan menggunakan `EvaluationEligibility` yang sama. Password dan remember token tidak dikirim dalam props halaman.
 
-## Contributing
+## Penilaian dan perhitungan hasil
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Satu pengiriman wajib memuat tepat seluruh ID kriteria yang tersedia, masing-masing dengan skor bilangan bulat 1–5. Satu pasangan penilai–target hanya dapat mengirim sekali. Penyimpanan menggunakan transaksi; kegagalan salah satu row membatalkan seluruh pengiriman. Row penilai dikunci pada database yang mendukung row locking, dan unique constraint menjadi perlindungan tambahan terhadap duplikasi.
 
-## Code of Conduct
+Rekap menggunakan query agregasi untuk semua target. Rumus dipertahankan: rata-rata skor setiap kriteria dibulatkan dua desimal, lalu rata-rata dari kriteria yang memiliki nilai dibulatkan dua desimal. Kriteria tanpa nilai ditampilkan sebagai tanda hubung dan tidak dihitung sebagai nol. Kolom `bobot` belum digunakan, menunggu aturan perhitungan resmi. Dua kriteria bernama sama tetap terpisah karena hasil dipetakan berdasarkan ID.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Autentikasi dan konfigurasi produksi
 
-## Security Vulnerabilities
+Login dibatasi setelah lima percobaan gagal selama 60 detik per kombinasi NIM dan IP. Login yang berhasil menghapus penghitung, mengganti session ID, dan mendukung pilihan Ingat saya. Logout membatalkan sesi dan mengganti token CSRF.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Untuk production, gunakan HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` yang tepat, `SESSION_SECURE_COOKIE=true`, dan cache bersama/persisten jika aplikasi berjalan di beberapa instance agar rate limiter konsisten. Arahkan document root web server ke direktori `public`, bukan root repository. Jangan masukkan `.env` atau kredensial ke Git. Setelah konfigurasi selesai, gunakan `php artisan config:cache` dan `php artisan route:cache`.
 
-## License
+Zona waktu default adalah Asia/Jakarta dan dapat diatur melalui `APP_TIMEZONE`. Perubahan konfigurasi ini tidak mengonversi tanggal historis.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Pengujian
+
+- `php artisan test`: pengujian migrasi nyata pada database sementara, seeder/factory, autentikasi, role/target, transaksi/rollback, validasi kriteria, constraint, rekap, dan pengelolaan pengguna.
+- `vendor/bin/pint --test` (Windows: `.\\vendor\\bin\\pint --test`): format PHP.
+- `npm run build`: kompilasi produksi dan pemisahan bundle per halaman.
+
+Tes otomatis menggunakan database sementara terisolasi. Tidak ada alasan menjalankan reset/fresh pada database aplikasi untuk menjalankan tes. Pengujian SQLite tidak menggantikan uji beban konkurensi MySQL.
+
+## Struktur kode
+
+- `app/Support/EvaluationEligibility.php`: aturan target penilaian.
+- `app/Actions/SubmitEvaluation.php`: validasi lengkap, otorisasi ulang, transaksi, dan penolakan pengiriman ganda.
+- `app/Http/Controllers`: autentikasi, pengguna, formulir, serta rekap.
+- `app/Http/Middleware/HandleInertiaRequests.php`: data auth dan notifikasi yang dibagikan ke halaman.
+- `resources/js/Pages`: halaman Vue; `resources/js/Components`: form, dialog, dan pesan bersama.
+- `resources/views/app.blade.php`: shell Inertia. Tampilan Blade sebelum migrasi ke Vue sudah dihapus.
+- `database`: migrasi dan data awal; `tests`: pengujian otomatis.

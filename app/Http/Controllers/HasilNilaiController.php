@@ -2,51 +2,48 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
 use App\Models\Kriteria;
-use App\Models\User;
-use App\Models\Penilaian;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class HasilNilaiController extends Controller
 {
     public function index()
     {
-        $kriterias = Kriteria::all();
-        $userIds = Penilaian::distinct()->pluck('id_dinilai');
-        $users = User::whereIn('id_user', $userIds)->get();
+        $kriterias = Kriteria::orderBy('id_kriteria')->get();
 
-        $data = [];
+        $aggregates = DB::table('penilaians as p')
+            ->join('users as u', 'p.id_dinilai', '=', 'u.id_user')
+            ->select('p.id_dinilai', 'u.nama', 'p.id_kriteria')
+            ->selectRaw('AVG(p.skor) as rata_rata, MAX(p.tanggal_penilaian) as tanggal')
+            ->groupBy('p.id_dinilai', 'u.nama', 'p.id_kriteria')
+            ->orderBy('u.nama')->orderBy('p.id_dinilai')
+            ->get();
 
-        foreach ($users as $user) {
-            $row = [
-                'nama' => $user->nama,
-                'tanggal' => Penilaian::where('id_dinilai', $user->id_user)
-                    ->orderBy('tanggal_penilaian', 'desc')
-                    ->first()?->tanggal_penilaian ?? '-',
-            ];
+        $data = $aggregates->groupBy('id_dinilai')->map(function ($scores) use ($kriterias) {
+            $byCriterion = $scores->keyBy('id_kriteria');
+            $values = [];
+            $available = [];
 
-            $nilaiKriteria = [];
+            foreach ($kriterias as $criterion) {
+                $average = $byCriterion->get($criterion->id_kriteria)?->rata_rata;
+                $value = $average === null ? null : round((float) $average, 2);
+                $values[$criterion->id_kriteria] = $value ?? '-';
 
-            foreach ($kriterias as $kriteria) {
-                $avg = Penilaian::where('id_dinilai', $user->id_user)
-                    ->where('id_kriteria', $kriteria->id_kriteria)
-                    ->avg('skor');
-
-                $nilai = $avg ? round($avg, 2) : null;
-                $row[$kriteria->nama_kriteria] = $nilai !== null ? $nilai : '-';
-                if ($nilai !== null) {
-                    $nilaiKriteria[] = $nilai;
+                if ($value !== null) {
+                    $available[] = $value;
                 }
             }
 
-            $row['rata_rata_semua_kriteria'] =
-                count($nilaiKriteria) > 0
-                ? round(array_sum($nilaiKriteria) / count($nilaiKriteria), 2)
-                : '-';
-
-            $data[] = $row;
-        }
+            return [
+                'nama' => $scores->first()->nama,
+                'tanggal' => $scores->max('tanggal') ?? '-',
+                'nilai' => $values,
+                // Preserve the existing unweighted mean of rounded criterion averages.
+                'rata_rata_semua_kriteria' => $available === []
+                    ? '-' : round(array_sum($available) / count($available), 2),
+            ];
+        })->values();
 
         return Inertia::render('MainContent/HasilNilai', [
             'data' => $data,

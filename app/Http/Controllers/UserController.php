@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Models\Jabatan;
 use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class UserController extends Controller
@@ -13,109 +17,100 @@ class UserController extends Controller
     public function index()
     {
         $users = User::with(['jabatan', 'role'])
-    ->join('roles', 'users.role_id', '=', 'roles.id')
-    ->join('jabatans', 'users.id_jabatan', '=', 'jabatans.id_jabatan')
-    ->orderBy('roles.id', 'asc') // urutan role
-    ->orderBy('jabatans.bidang', 'asc') // urutan bidang
-    ->orderBy('jabatans.divisi', 'asc') // urutan divisi
-    ->select('users.*')
-    ->paginate(20);
+            ->join('roles', 'users.role_id', '=', 'roles.id')
+            ->leftJoin('jabatans', 'users.id_jabatan', '=', 'jabatans.id_jabatan')
+            ->orderBy('roles.id')->orderBy('jabatans.bidang')->orderBy('jabatans.divisi')
+            ->orderBy('users.id_user')->select('users.*')->paginate(20);
 
-        return Inertia::render('UserControl/Index', [
-            'users' => $users,
-        ]);
+        return Inertia::render('UserControl/Index', ['users' => $users]);
     }
 
     public function create()
     {
-        $jabatans = Jabatan::all();
-        $roles = Role::all();
-
         return Inertia::render('UserControl/Create', [
-            'jabatans' => $jabatans,
-            'roles' => $roles,
+            'jabatans' => Jabatan::all(),
+            'roles' => Role::all(),
         ]);
     }
 
     public function store(Request $request)
-{
-    $request->validate([
-    'nim' => 'required|string|unique:users,nim',
-    'nama' => 'required|string',
-    'password' => 'required|string|min:6',
-    'role_id' => 'required|integer|exists:roles,id',
-    'id_jabatan' => 'required|integer|exists:jabatans,id_jabatan',
-]);
-
-User::create([
-    'nim' => $request->nim,
-    'nama' => $request->nama,
-    'password' => bcrypt($request->password),
-    'role_id' => $request->role_id,
-    'id_jabatan' => $request->id_jabatan,
-]);
-
-    return redirect()->route('userControl.index')
-        ->with('success', 'User created successfully.');
-}
-
-    public function show(string $id_user)
     {
-        $user = User::with(['jabatan', 'role'])->findOrFail($id_user);
-
-        return Inertia::render('UserControl/Show', [
-            'user' => $user,
+        $data = $request->validate([
+            'nim' => 'required|string|max:20|unique:users,nim',
+            'nama' => 'required|string|max:100',
+            'password' => 'required|string|min:6|max:255',
+            'role_id' => 'required|integer|exists:roles,id',
+            'id_jabatan' => 'nullable|integer|exists:jabatans,id_jabatan',
         ]);
+        $data['password'] = Hash::make($data['password']);
+        User::create($data);
+
+        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil ditambahkan.');
     }
 
     public function edit(string $id_user)
     {
-        $user = User::findOrFail($id_user);
-        $jabatans = Jabatan::all();
-        $roles = Role::all();
-
         return Inertia::render('UserControl/Edit', [
-            'user' => $user,
-            'jabatans' => $jabatans,
-            'roles' => $roles,
+            'user' => User::with('jabatan', 'role')->findOrFail($id_user),
+            'jabatans' => Jabatan::all(),
+            'roles' => Role::all(),
         ]);
     }
 
     public function update(Request $request, string $id_user)
-{
-    $request->validate([
-        'nama' => 'required|string|max:255',
-        'nim' => 'required|string|unique:users,nim,' . $id_user . ',id_user',
-        'password' => 'nullable|string|min:6',
-        'id_jabatan' => 'required|exists:jabatans,id_jabatan',
-        'role_id' => 'required|exists:roles,id',
-    ]);
-
-    $user = User::findOrFail($id_user);
-
-    $data = [
-        'nama' => $request->nama,
-        'nim' => $request->nim,
-        'id_jabatan' => $request->id_jabatan,
-        'role_id' => $request->role_id,
-    ];
-
-    if ($request->filled('password')) {
-        $data['password'] = bcrypt($request->password);
-    }
-
-    $user->update($data);
-
-    return redirect()->route('userControl.index')
-        ->with('success', 'Pengguna berhasil diperbarui!');
-}
-
-    public function destroy(string $id_user)
     {
-        $user = User::findOrFail($id_user);
-        $user->delete();
+        $existing = User::findOrFail($id_user);
+        $data = $request->validate([
+            'nama' => 'required|string|max:100',
+            'nim' => ['required', 'string', 'max:20', Rule::unique('users', 'nim')->ignore($existing)],
+            'password' => 'nullable|string|min:6|max:255',
+            'id_jabatan' => 'nullable|integer|exists:jabatans,id_jabatan',
+            'role_id' => 'required|integer|exists:roles,id',
+        ]);
 
-        return redirect()->route('userControl.index')
-            ->with('success', 'User deleted successfully.');
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($data['password']);
+        } else {
+            unset($data['password']);
+        }
+
+        DB::transaction(function () use ($id_user, $data) {
+            // Serialize changes that could remove the final Admin.
+            Role::where('nama_role', 'Admin')->lockForUpdate()->first();
+            $user = User::with('role')->lockForUpdate()->findOrFail($id_user);
+
+            if ((int) $data['role_id'] !== (int) $user->role_id) {
+                $this->assertAnotherAdminExists($user);
+            }
+
+            $user->update($data);
+        });
+
+        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil diperbarui.');
     }
-}  
+
+    public function destroy(Request $request, string $id_user)
+    {
+        DB::transaction(function () use ($request, $id_user) {
+            Role::where('nama_role', 'Admin')->lockForUpdate()->first();
+            $user = User::with('role')->lockForUpdate()->findOrFail($id_user);
+
+            if ($request->user()->is($user)) {
+                throw ValidationException::withMessages(['error' => 'Anda tidak dapat menghapus akun yang sedang digunakan.']);
+            }
+
+            $this->assertAnotherAdminExists($user);
+            $user->delete();
+        });
+
+        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    private function assertAnotherAdminExists(User $user): void
+    {
+        if ($user->role?->nama_role === 'Admin'
+            && ! User::where('role_id', $user->role_id)->whereKeyNot($user->getKey())->exists()) {
+            throw ValidationException::withMessages(['error' => 'Admin terakhir tidak dapat dihapus atau diubah menjadi role lain.']);
+        }
+    }
+}

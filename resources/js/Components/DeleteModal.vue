@@ -1,100 +1,60 @@
-<!-- resources/js/Components/DeleteModal.vue -->
 <template>
     <Teleport to="body">
-        <div v-if="show" class="fixed inset-0 z-50 overflow-y-auto">
-            <!-- Overlay -->
-            <div
-                class="fixed inset-0 bg-black opacity-50 transition-opacity"
-                @click="close"
-            ></div>
-
-            <!-- Modal Container -->
-            <div
-                class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0"
-            >
-                <div
-                    class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg"
-                >
-                    <div class="bg-white px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
-                        <div class="sm:flex sm:items-start">
-                            <div
-                                class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10"
-                            >
-                                <svg
-                                    class="h-6 w-6 text-red-600"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"
-                                    />
-                                </svg>
-                            </div>
-                            <div
-                                class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left"
-                            >
-                                <h3
-                                    class="text-base font-semibold leading-6 text-gray-900"
-                                >
-                                    {{ title }}
-                                </h3>
-                                <div class="mt-2">
-                                    <p class="text-sm text-gray-500">
-                                        {{ message }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div
-                        class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6"
-                    >
-                        <button
-                            type="button"
-                            class="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 sm:ml-3 sm:w-auto"
-                            @click="onConfirm"
-                        >
-                            {{ confirmText }}
-                        </button>
-                        <button
-                            type="button"
-                            class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto"
-                            @click="close"
-                        >
-                            Batal
-                        </button>
-                    </div>
+        <div v-if="show" class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-4" @click.self="close">
+            <section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" :aria-busy="processing" tabindex="-1" class="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl" @keydown="onKeydown">
+                <h2 id="delete-dialog-title" class="text-xl font-semibold text-gray-900">{{ title }}</h2>
+                <p id="delete-dialog-description" class="mt-3 text-gray-700">{{ message }}</p>
+                <p v-if="error" role="alert" class="mt-3 text-sm text-red-800">{{ error }}</p>
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+                    <button ref="cancelButton" type="button" @click="close" :disabled="processing" class="action-button border border-gray-300 text-gray-800 hover:bg-gray-100">Batal</button>
+                    <button type="button" @click="confirm" :disabled="processing" class="action-button bg-red-700 text-white hover:bg-red-800">{{ processing ? 'Menghapus…' : confirmText }}</button>
                 </div>
-            </div>
+            </section>
         </div>
     </Teleport>
 </template>
-
 <script setup>
-import { defineProps, defineEmits } from "vue";
-
-const props = defineProps({
-    show: Boolean,
-    title: {
-        type: String,
-        default: "Konfirmasi",
-    },
-    message: {
-        type: String,
-        default: "Apakah Anda yakin?",
-    },
-    confirmText: {
-        type: String,
-        default: "Hapus",
-    },
+import { nextTick, onUnmounted, ref, watch } from 'vue';
+const props = defineProps({ show: Boolean, processing: Boolean, error: String, title: { type: String, default: 'Konfirmasi' }, message: { type: String, default: 'Apakah Anda yakin?' }, confirmText: { type: String, default: 'Hapus' } });
+const emit = defineEmits(['close', 'confirm']);
+const dialog = ref(null), cancelButton = ref(null);
+let returnFocus, previousOverflow = '', backgroundNodes = [];
+function restoreBackground() {
+    backgroundNodes.forEach(([element, wasInert]) => { element.inert = wasInert; });
+    backgroundNodes = [];
+    document.body.style.overflow = previousOverflow;
+}
+watch(() => props.show, async show => {
+    if (show) {
+        returnFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        backgroundNodes = [...document.body.children].filter(el => el.id === 'app').map(el => [el, el.inert]);
+        backgroundNodes.forEach(([el]) => { el.inert = true; });
+        await nextTick();
+        cancelButton.value?.focus();
+    } else {
+        restoreBackground();
+        await nextTick();
+        if (returnFocus?.isConnected) returnFocus.focus();
+        else document.getElementById('main-content')?.focus();
+    }
 });
-
-const emit = defineEmits(["close", "confirm"]);
-
-const close = () => emit("close");
-const onConfirm = () => emit("confirm");
+watch(() => props.processing, async processing => {
+    if (!props.show) return;
+    await nextTick();
+    if (processing) dialog.value?.focus();
+    else cancelButton.value?.focus();
+});
+onUnmounted(() => { if (props.show) restoreBackground(); });
+function close() { if (!props.processing) emit('close'); }
+function confirm() { if (!props.processing) emit('confirm'); }
+function onKeydown(event) {
+    if (event.key === 'Escape') { event.preventDefault(); close(); }
+    if (event.key !== 'Tab') return;
+    const controls = [...dialog.value.querySelectorAll('button:not([disabled]), [href], input:not([disabled])')];
+    if (!controls.length) { event.preventDefault(); dialog.value.focus(); return; }
+    if (event.shiftKey && document.activeElement === controls[0]) { event.preventDefault(); controls.at(-1).focus(); }
+    else if (!event.shiftKey && document.activeElement === controls.at(-1)) { event.preventDefault(); controls[0].focus(); }
+}
 </script>

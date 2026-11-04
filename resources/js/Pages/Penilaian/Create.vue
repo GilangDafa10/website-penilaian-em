@@ -1,159 +1,41 @@
 <template>
-    <DashboardLayout>
-        <div class="min-h-screen bg-gray-100 p-6">
-            <div class="max-w-5xl mx-auto bg-white shadow-md rounded-lg p-6">
-                <!-- Header -->
-                <div
-                    class="flex justify-between items-center border-b pb-4 mb-6"
-                >
-                    <div>
-                        <h1 class="text-2xl font-semibold text-gray-800">
-                            Form Penilaian
-                        </h1>
-                        <p class="text-gray-500 text-sm">
-                            Menilai:
-                            <span class="font-medium text-gray-700">{{
-                                target.nama
-                            }}</span>
-                            ({{ target.role?.nama_role ?? "Tanpa Role" }})
-                        </p>
-                    </div>
+    <DashboardLayout title="Form penilaian">
+        <div class="mx-auto max-w-4xl rounded-lg bg-white p-4 shadow sm:p-6">
+            <h1 class="text-2xl font-semibold text-gray-900">Form penilaian</h1>
+            <p class="mt-2 break-words text-gray-700">Menilai <strong>{{ target.nama }}</strong> · {{ target.role?.nama_role || 'Role belum ditetapkan' }}</p>
+            <dl class="mt-5 grid grid-cols-1 gap-3 rounded-md bg-gray-50 p-4 text-sm sm:grid-cols-3">
+                <div><dt class="text-gray-600">NIM</dt><dd class="mt-1 font-medium">{{ target.nim }}</dd></div>
+                <div><dt class="text-gray-600">Bidang</dt><dd class="mt-1 font-medium">{{ target.jabatan?.bidang || 'Belum ditetapkan' }}</dd></div>
+                <div><dt class="text-gray-600">Divisi</dt><dd class="mt-1 font-medium">{{ target.jabatan?.divisi || 'Belum ditetapkan' }}</dd></div>
+            </dl>
+            <p id="evaluation-guidance" class="my-5 text-sm leading-6 text-gray-700">Nilai seluruh kriteria pada skala 1 (sangat buruk) hingga 5 (sangat baik). Nilai awal adalah 3 (cukup); periksa setiap jawaban sebelum menyimpan. Penilaian hanya dapat dikirim sekali untuk setiap anggota. Hasil hanya dapat dilihat Admin.</p>
+            <ErrorSummary :errors="form.errors" />
+            <form @submit.prevent="submit" aria-describedby="evaluation-guidance" :aria-busy="form.processing" class="space-y-6">
+                <div v-for="criterion in kriteria" :key="criterion.id_kriteria" class="border-b border-gray-200 pb-5">
+                    <label :for="'score-' + criterion.id_kriteria" class="field-label">{{ criterion.nama_kriteria }}</label>
+                    <input :id="'score-' + criterion.id_kriteria" v-model.number="form.nilai[criterion.id_kriteria]" type="range" min="1" max="5" step="1" class="min-h-11 w-full cursor-pointer accent-indigo-700" :aria-valuetext="form.nilai[criterion.id_kriteria] + ' — ' + descriptions[form.nilai[criterion.id_kriteria] - 1]" :aria-invalid="Boolean(form.errors['nilai.' + criterion.id_kriteria])" :aria-describedby="'score-value-' + criterion.id_kriteria + (form.errors['nilai.' + criterion.id_kriteria] ? ' score-error-' + criterion.id_kriteria : '')" />
+                    <div class="flex justify-between text-xs text-gray-600 sm:text-sm" aria-hidden="true"><span>1 · Sangat buruk</span><span>3 · Cukup</span><span>5 · Sangat baik</span></div>
+                    <output :id="'score-value-' + criterion.id_kriteria" :for="'score-' + criterion.id_kriteria" class="mt-3 block text-right font-semibold text-indigo-800">{{ form.nilai[criterion.id_kriteria] }} — {{ descriptions[form.nilai[criterion.id_kriteria] - 1] }}</output>
+                    <p v-if="form.errors['nilai.' + criterion.id_kriteria]" :id="'score-error-' + criterion.id_kriteria" class="field-error">{{ form.errors['nilai.' + criterion.id_kriteria] }}</p>
                 </div>
-
-                <!-- Data Target -->
-                <div class="bg-gray-50 p-4 rounded-md mb-6 border">
-                    <p class="text-sm text-gray-700">
-                        <span class="font-medium">NIM:</span> {{ target.nim }}
-                    </p>
-                    <p class="text-sm text-gray-700">
-                        <span class="font-medium">Bidang:</span>
-                        {{ target.jabatan?.bidang ?? "-" }}
-                    </p>
-                    <p class="text-sm text-gray-700">
-                        <span class="font-medium">Divisi:</span>
-                        {{ target.jabatan?.divisi ?? "-" }}
-                    </p>
+                <p v-if="!kriteria.length" role="status" class="rounded-md bg-amber-50 p-4 text-amber-900">Kriteria belum tersedia. Hubungi Admin sebelum melakukan penilaian.</p>
+                <div class="flex flex-col-reverse justify-between gap-3 pt-2 sm:flex-row">
+                    <Link href="/penilaian" class="action-button border border-gray-300 text-gray-700 hover:bg-gray-100">Kembali ke daftar</Link>
+                    <button type="submit" class="action-button bg-indigo-700 text-white hover:bg-indigo-800" :disabled="form.processing || !kriteria.length">{{ form.processing ? 'Menyimpan…' : 'Simpan penilaian' }}</button>
                 </div>
-
-                <!-- Form Penilaian -->
-                <form @submit.prevent="submitForm" class="space-y-6">
-                    <div
-                        v-for="krit in kriteria"
-                        :key="krit.id_kriteria"
-                        class="border-b pb-4"
-                    >
-                        <label class="block text-gray-800 font-medium mb-2">
-                            {{ krit.nama_kriteria }}
-                        </label>
-
-                        <!-- Slider Penilaian -->
-                        <div class="flex flex-col">
-                            <input
-                                type="range"
-                                min="1"
-                                max="5"
-                                step="1"
-                                v-model="form.nilai[krit.id_kriteria]"
-                                class="w-full accent-indigo-600 cursor-pointer"
-                            />
-
-                            <!-- Nilai dan Keterangan -->
-                            <div
-                                class="flex justify-between text-sm mt-1 text-gray-600"
-                            >
-                                <span>Sangat Buruk</span>
-                                <span>Buruk</span>
-                                <span>Cukup</span>
-                                <span>Baik</span>
-                                <span>Sangat Baik</span>
-                            </div>
-
-                            <!-- Nilai saat ini -->
-                            <div class="text-right mt-1">
-                                <span
-                                    class="text-indigo-700 font-semibold text-sm"
-                                >
-                                    Nilai:
-                                    {{ form.nilai[krit.id_kriteria] ?? 3 }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Error -->
-                        <p
-                            v-if="errors[`nilai.${krit.id_kriteria}`]"
-                            class="text-red-600 text-sm mt-1"
-                        >
-                            {{ errors[`nilai.${krit.id_kriteria}`] }}
-                        </p>
-                    </div>
-
-                    <!-- Tombol Submit -->
-                    <div class="flex justify-between items-center pt-4">
-                        <Link
-                            :href="`/penilaian`"
-                            class="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded-md transition text-sm flex items-center"
-                        >
-                            ← Kembali
-                        </Link>
-                        <button
-                            type="submit"
-                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-md transition"
-                            :disabled="processing"
-                        >
-                            <span v-if="!processing">Simpan Penilaian</span>
-                            <span v-else>Menyimpan...</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
+            </form>
         </div>
     </DashboardLayout>
 </template>
-
 <script setup>
-import { useForm, Link } from "@inertiajs/vue3";
-import DashboardLayout from "@/Pages/Layouts/LayoutDashboard.vue";
-
-const props = defineProps({
-    target: Object,
-    kriteria: Array,
-});
-
-const form = useForm({
-    nim_dinilai: null,
-    nilai: Object.fromEntries(
-        props.kriteria.map((krit) => [krit.id_kriteria, 3])
-    ),
-});
-
-const submitForm = () => {
-    try {
-        form.nim_dinilai = props.target?.nim;
-
-        if (!form.nim_dinilai) {
-            alert("Error: NIM target tidak ditemukan!");
-            return;
-        }
-
-        if (Object.keys(form.nilai).length === 0) {
-            alert("Error: Belum ada penilaian yang diberikan!");
-            return;
-        }
-
-        form.post("/penilaian", {
-            onSuccess: () => {
-                alert("Penilaian berhasil disimpan!");
-            },
-            onError: (errors) => {
-                alert("Error: " + JSON.stringify(errors));
-            },
-        });
-    } catch (error) {
-        alert("Terjadi error: " + error.message);
-    }
-};
-
-const errors = form.errors;
-const processing = form.processing;
+import { Link, useForm } from '@inertiajs/vue3';
+import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
+import ErrorSummary from '@/Components/ErrorSummary.vue';
+const props = defineProps({ target: Object, kriteria: { type: Array, default: () => [] } });
+const descriptions = ['Sangat buruk', 'Buruk', 'Cukup', 'Baik', 'Sangat baik'];
+const form = useForm({ nim_dinilai: props.target.nim, nilai: Object.fromEntries(props.kriteria.map(criterion => [criterion.id_kriteria, 3])) });
+function submit() {
+    if (form.processing || !props.kriteria.length) return;
+    form.post('/penilaian', { preserveScroll: true });
+}
 </script>

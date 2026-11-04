@@ -30,6 +30,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // InnoDB can remove its implicit FK index when this composite index
+        // covers id_penilai. Restore a supporting index before dropping it.
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)
+            && ! Schema::hasIndex('penilaians', ['id_penilai'])) {
+            Schema::table('penilaians', fn (Blueprint $table) => $table->index('id_penilai', 'penilaians_id_penilai_index'));
+        }
+
         Schema::table('penilaians', function (Blueprint $table) {
             $table->dropUnique('penilaians_penilai_dinilai_kriteria_unique');
         });

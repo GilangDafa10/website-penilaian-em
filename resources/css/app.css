@@ -4,8 +4,34 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../**/*.vue';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+:root {
+    --color-action: #3730a3;
+    --color-danger: #b91c1c;
+    --color-focus: #4338ca;
+    --color-surface: #ffffff;
+    color-scheme: light;
+}
+body { margin: 0; color: #111827; background: #f3f4f6; }
+::selection { color: white; background: var(--color-action); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+input, textarea { caret-color: var(--color-action); }
+button:not(:disabled), a, select { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+.field-label { display: block; margin-bottom: .5rem; font-weight: 500; color: #374151; }
+.field-control { display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: .625rem .75rem; border: 1px solid #9ca3af; border-radius: .375rem; background: var(--color-surface); font-size: 1rem; }
+.field-control[aria-invalid="true"] { border-color: var(--color-danger); }
+.field-error { margin-top: .375rem; font-size: .875rem; color: #991b1b; }
+.action-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: .625rem 1rem; border-radius: .375rem; font-weight: 500; text-align: center; }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 100; transform: translateY(-200%); padding: .75rem 1rem; background: white; color: var(--color-action); border-radius: .375rem; }
+.skip-link:focus { transform: translateY(0); }
+.sidebar-motion { transition: transform 180ms ease-out, width 180ms ease-out; }
+table { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+    .sidebar-motion { transition: none; }
+    *, *::before, *::after { scroll-behavior: auto !important; }
 }
