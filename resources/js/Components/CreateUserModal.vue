@@ -2,7 +2,12 @@
     <Teleport to="body">
         <dialog
             ref="dialog"
-            class="member-create-dialog"
+            class="w-[min(680px,calc(100vw_-_48px))] max-w-none max-h-[calc(100dvh_-_48px)] m-auto p-0 border border-line
+                rounded-2xl bg-white text-ink shadow-[0_20px_65px_#011b5433] overflow-hidden open:flex open:flex-col
+                open:animate-[member-dialog-enter_180ms_ease-out] backdrop:bg-[#00183f80]
+                [&.is-discarding]:w-[min(470px,calc(100vw_-_32px))] max-[601px]:w-full max-[601px]:h-dvh
+                max-[601px]:max-h-dvh max-[601px]:max-w-full max-[601px]:m-0 max-[601px]:border-0 max-[601px]:rounded-none
+                max-[601px]:[&.is-discarding]:w-full max-[601px]:[&.is-discarding]:h-dvh max-[601px]:[&.is-discarding]:m-0"
             :class="{ 'is-discarding': confirmingClose }"
             :role="confirmingClose ? 'alertdialog' : 'dialog'"
             :aria-labelledby="confirmingClose ? 'discard-member-title' : 'create-member-title'"
@@ -13,33 +18,94 @@
             @keydown="onKeydown"
         >
             <template v-if="confirmingClose">
-                <section class="member-discard">
+                <section
+                    class="p-7 [&_h2]:text-[21px] [&_p]:mt-3 [&_p]:text-base [&_p]:text-muted [&_p]:leading-[1.6] max-[601px]:my-auto
+                        max-[601px]:mx-0 max-[601px]:py-6.5 max-[601px]:px-5.5"
+                >
                     <h2 id="discard-member-title">Buang isian anggota?</h2>
                     <p id="discard-member-description">Data yang sudah diisi belum disimpan. Kamu bisa melanjutkan pengisian atau membuangnya.</p>
-                    <div class="member-discard-actions">
-                        <button ref="continueButton" type="button" class="btn secondary" @click="continueEditing">Lanjut mengisi</button>
-                        <button type="button" class="btn danger" @click="discard">Buang isian</button>
+                    <div
+                        class="flex justify-end gap-3 flex-wrap mt-6.5 max-[601px]:[&_[data-ui=btn]]:flex-1
+                            max-[601px]:[&_[data-ui=btn]]:whitespace-normal"
+                    >
+                        <button
+                            ref="continueButton"
+                            type="button"
+                            data-ui="btn"
+                            class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
+                                rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
+                                [&_svg]:w-4 border border-[#dce3ee] bg-white text-[#3d4c65] max-[601px]:py-3 max-[601px]:px-3.5
+                                max-[601px]:text-[11px] min-[601px]:text-[13px]"
+                            @click="continueEditing"
+                        >Lanjut mengisi</button>
+                        <button
+                            type="button"
+                            data-ui="btn"
+                            class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
+                                rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
+                                [&_svg]:w-4 max-[601px]:py-3 max-[601px]:px-3.5 max-[601px]:text-[11px] min-[601px]:text-[13px]
+                                bg-[#b42332] text-white hover:bg-[#941d29]"
+                            @click="discard"
+                        >Buang isian</button>
                     </div>
                 </section>
             </template>
             <template v-else>
-                <header class="member-modal-header">
+                <header
+                    class="flex items-start justify-between gap-5 pt-6.25 pr-7 pb-5.25 pl-7 border-b border-b-line shrink-0
+                        [&_h2]:text-[21px] [&_p]:text-muted [&_p]:text-[15px] [&_p]:mt-1.75 [&_p]:leading-[1.6]
+                        [&_[data-ui=icon-button]]:shrink-0 [&_[data-ui=icon-button]]:-mt-1.5 [&_[data-ui=icon-button]]:-mr-2
+                        [&_[data-ui=icon-button]]:mb-0 [&_[data-ui=icon-button]]:ml-0
+                        max-[601px]:pt-[calc(20px_+_env(safe-area-inset-top,0px))] max-[601px]:px-5 max-[601px]:pb-4.5
+                        max-[601px]:[&_h2]:text-xl max-[601px]:[&_p]:text-sm"
+                >
                     <div>
                         <h2 id="create-member-title">Tambah anggota</h2>
                         <p id="create-member-description">Siapkan akun dan penempatan anggota organisasi.</p>
                     </div>
-                    <button type="button" class="icon-button" aria-label="Tutup tambah anggota" :disabled="form.processing" @click="requestClose">
+                    <button
+                        type="button"
+                        data-ui="icon-button"
+                        class="w-9.5 h-10.5 bg-transparent grid place-items-center text-[#536179] rounded-lg hover:bg-[#f0f3f9]"
+                        aria-label="Tutup tambah anggota"
+                        :disabled="form.processing"
+                        @click="requestClose"
+                    >
                         <X aria-hidden="true" />
                     </button>
                 </header>
-                <form class="member-modal-form" novalidate :aria-busy="form.processing" @submit.prevent="submit">
-                    <div class="member-modal-body">
+                <form class="flex flex-col min-h-0 flex-1" novalidate :aria-busy="form.processing" @submit.prevent="submit">
+                    <div
+                        class="flex-1 py-6.25 px-7 overflow-y-auto overscroll-contain min-h-0 [scrollbar-color:#aabbd4_#f1f4f9]
+                            [scrollbar-width:thin] max-[601px]:py-5.5 max-[601px]:px-5"
+                    >
                         <ErrorSummary :errors="form.errors" />
                         <UserFields :form="form" :roles="roles" :jabatans="jabatans" id-prefix="new-user" />
                     </div>
-                    <footer class="member-modal-footer">
-                        <button type="button" class="btn secondary" :disabled="form.processing" @click="requestClose">Batal</button>
-                        <button type="submit" class="btn primary" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : 'Simpan anggota' }}</button>
+                    <footer
+                        class="flex justify-end gap-3 py-4.75 px-7 border-t border-t-line bg-white shrink-0 max-[601px]:pt-4
+                            max-[601px]:pr-5 max-[601px]:pb-[calc(16px_+_env(safe-area-inset-bottom,0px))] max-[601px]:pl-5
+                            max-[601px]:[&_[data-ui=btn]]:flex-1"
+                    >
+                        <button
+                            type="button"
+                            data-ui="btn"
+                            class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
+                                rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
+                                [&_svg]:w-4 border border-[#dce3ee] bg-white text-[#3d4c65] max-[601px]:py-3 max-[601px]:px-3.5
+                                max-[601px]:text-[11px] min-[601px]:text-[13px]"
+                            :disabled="form.processing"
+                            @click="requestClose"
+                        >Batal</button>
+                        <button
+                            type="submit"
+                            data-ui="btn"
+                            class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
+                                rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
+                                [&_svg]:w-4 bg-brand text-white hover:bg-[#173c7d] max-[601px]:py-3 max-[601px]:px-3.5
+                                max-[601px]:text-[11px] min-[601px]:text-[13px]"
+                            :disabled="form.processing"
+                        >{{ form.processing ? 'Menyimpan…' : 'Simpan anggota' }}</button>
                     </footer>
                 </form>
             </template>
