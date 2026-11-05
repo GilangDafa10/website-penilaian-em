@@ -1,5 +1,5 @@
 <template>
-    <div v-if="messages.length" ref="summary" tabindex="-1" role="alert" class="mb-5 rounded-md border border-red-200 bg-red-50 p-4 text-red-800">
+    <div v-if="messages.length" ref="summary" tabindex="-1" role="alert" class="error-summary">
         <p class="font-semibold">Periksa kembali isian Anda</p>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
             <li v-for="message in messages" :key="message">{{ message }}</li>

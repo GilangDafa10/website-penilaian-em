@@ -1,7 +1,7 @@
 import './bootstrap';
-import '../css/app.css';
-import { createApp, h } from 'vue';
+import { createApp, Fragment, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
+import ToastNotification from './Components/ToastNotification.vue';
 
 const pages = import.meta.glob('./Pages/**/*.vue');
 createInertiaApp({
@@ -12,6 +12,6 @@ createInertiaApp({
         return page();
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) }).use(plugin).mount(el);
+        createApp({ render: () => h(Fragment, [h(App, props), h(ToastNotification)]) }).use(plugin).mount(el);
     },
 });

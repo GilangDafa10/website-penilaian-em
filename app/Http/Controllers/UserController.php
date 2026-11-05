@@ -8,21 +8,31 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate(['search' => 'nullable|string|max:100', 'role' => 'nullable|integer|exists:roles,id']);
+        $search = trim($filters['search'] ?? '');
         $users = User::with(['jabatan', 'role'])
             ->join('roles', 'users.role_id', '=', 'roles.id')
             ->leftJoin('jabatans', 'users.id_jabatan', '=', 'jabatans.id_jabatan')
+            ->when($search !== '', fn ($query) => $query->where(fn ($names) => $names
+                ->where('users.nama', 'like', '%'.$search.'%')->orWhere('users.nim', 'like', '%'.$search.'%')))
+            ->when($filters['role'] ?? null, fn ($query, $role) => $query->where('users.role_id', $role))
             ->orderBy('roles.id')->orderBy('jabatans.bidang')->orderBy('jabatans.divisi')
-            ->orderBy('users.id_user')->select('users.*')->paginate(20);
+            ->orderBy('users.id_user')->select('users.*')->paginate(20)->withQueryString();
 
-        return Inertia::render('UserControl/Index', ['users' => $users]);
+        return Inertia::render('UserControl/Index', [
+            'users' => $users,
+            'roles' => Role::all(),
+            'filters' => ['search' => $search, 'role' => $filters['role'] ?? null],
+        ]);
     }
 
     public function create()
@@ -45,7 +55,9 @@ class UserController extends Controller
         $data['password'] = Hash::make($data['password']);
         User::create($data);
 
-        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil ditambahkan.');
+        return redirect()->route('userControl.index')
+            ->with('success', 'Pengguna berhasil ditambahkan.')
+            ->with('toast_id', (string) Str::uuid());
     }
 
     public function edit(string $id_user)
@@ -86,7 +98,9 @@ class UserController extends Controller
             $user->update($data);
         });
 
-        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil diperbarui.');
+        return redirect()->route('userControl.index')
+            ->with('success', 'Pengguna berhasil diperbarui.')
+            ->with('toast_id', (string) Str::uuid());
     }
 
     public function destroy(Request $request, string $id_user)
@@ -103,7 +117,9 @@ class UserController extends Controller
             $user->delete();
         });
 
-        return redirect()->route('userControl.index')->with('success', 'Pengguna berhasil dihapus.');
+        return redirect()->route('userControl.index')
+            ->with('success', 'Pengguna berhasil dihapus.')
+            ->with('toast_id', (string) Str::uuid());
     }
 
     private function assertAnotherAdminExists(User $user): void

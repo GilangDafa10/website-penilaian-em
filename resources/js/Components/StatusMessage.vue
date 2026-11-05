@@ -1,8 +1,10 @@
 <template>
-    <div v-if="message" :role="tone === 'error' ? 'alert' : 'status'" :class="tone === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800'" class="rounded-md border p-4 text-sm">
+    <div v-if="message" :role="tone === 'error' ? 'alert' : 'status'" :class="{ error: tone === 'error' }" class="flash-message">
+        <component :is="tone === 'error' ? CircleAlert : CircleCheck" aria-hidden="true" />
         {{ message }}
     </div>
 </template>
 <script setup>
+import { CircleAlert, CircleCheck } from 'lucide-vue-next';
 defineProps({ message: String, tone: { type: String, default: 'success' } });
 </script>

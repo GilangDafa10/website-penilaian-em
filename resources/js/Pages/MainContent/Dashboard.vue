@@ -1,37 +1,36 @@
 <template>
     <DashboardLayout title="Dashboard">
-        <section class="max-w-4xl rounded-lg bg-white p-5 shadow sm:p-8">
-            <h1 class="break-words text-2xl font-semibold text-gray-900">Selamat datang, {{ user?.nama }}</h1>
-            <p class="mt-3 leading-7 text-gray-700">{{ isAdmin ? 'Kelola akun anggota dan tinjau hasil penilaian organisasi.' : 'Berikan penilaian untuk anggota sesuai kewenangan role, bidang, dan divisi Anda.' }}</p>
-            <div class="mt-6 flex flex-wrap gap-3">
-                <template v-if="isAdmin">
-                    <Link href="/hasilnilai" class="action-button bg-indigo-700 text-white hover:bg-indigo-800">Lihat hasil penilaian</Link>
-                    <Link href="/usercontrol" class="action-button border border-gray-300 text-gray-700 hover:bg-gray-100">Kelola pengguna</Link>
-                </template>
-                <template v-else-if="canEvaluate">
-                    <Link href="/penilaian" class="action-button bg-indigo-700 text-white hover:bg-indigo-800">Buka daftar penilaian</Link>
-                    <Link href="/profil" class="action-button border border-gray-300 text-gray-700 hover:bg-gray-100">Periksa profil Anda</Link>
-                </template>
-                <p v-else role="status" class="text-amber-900">Role akun belum memiliki akses penilaian. Hubungi Admin untuk memeriksa akun Anda.</p>
-            </div>
-            <div class="mt-8 border-t border-gray-200 pt-6">
-                <h2 class="text-lg font-semibold text-gray-900">Panduan penilaian</h2>
-                <ul class="mt-3 list-disc space-y-2 pl-5 leading-7 text-gray-700">
-                    <li>Penilaian hanya dapat dikirim sekali untuk setiap anggota. Periksa seluruh skor sebelum menyimpan.</li>
-                    <li>Hasil penilaian hanya dapat diakses Admin.</li>
-                    <li v-if="!isAdmin">Jika daftar anggota kosong atau penempatan Anda belum benar, hubungi Admin.</li>
-                    <li v-else>Pastikan role serta penempatan anggota sesuai sebelum proses penilaian dimulai.</li>
-                </ul>
-            </div>
-        </section>
+        <PageHeading title="Dashboard" :description="isAdmin ? 'Dengarkan tim, temukan ruang untuk berkembang.' : 'Ruang kecil untuk dampak yang lebih besar.'" />
+        <template v-if="isAdmin">
+            <section class="admin-banner"><div><h2>Gambaran tim,<br />dalam satu ruang.</h2><p>Pahami masukan yang terkumpul, periksa penempatan anggota, dan bantu organisasi bergerak lebih baik.</p><Link href="/hasilnilai" class="btn primary">Jelajahi hasil penilaian<ArrowRight aria-hidden="true" /></Link></div><ShieldCheck class="admin-emblem" aria-hidden="true" /></section>
+            <div class="data-summary"><div><strong>{{ overview.assessed }}</strong><span>anggota pada rekap</span></div><div><strong>{{ overview.criteria }}</strong><span>kriteria penilaian</span></div><div><strong>{{ overview.raters }}</strong><span>anggota sudah menilai</span></div><span class="pill">Hanya Admin</span></div>
+            <div class="admin-overview"><section><div class="section-head"><h2>Ringkasan hasil anggota</h2><Link href="/hasilnilai">Buka rekap<ArrowRight aria-hidden="true" /></Link></div><ResultTable :rows="reportPreview" :criteria="kriterias" compact /></section><section class="guide"><div class="guide-title"><span><ShieldCheck aria-hidden="true" /></span><h2>Catatan untuk Admin</h2></div><p class="small muted">Gunakan angka sebagai awal percakapan, bukan satu-satunya kesimpulan.</p><div class="privacy-note"><Users aria-hidden="true" /><div><strong>{{ overview.members }} anggota organisasi</strong><p>{{ overview.unassigned ? overview.unassigned + ' anggota belum memiliki jabatan. Periksa penempatannya sebelum penilaian.' : 'Periksa role, bidang, dan divisi agar hak penilaian sesuai.' }}</p></div></div><div class="privacy-note"><ClipboardList aria-hidden="true" /><div><strong>Perhatikan jumlah penilai</strong><p>Jumlah masukan memberi konteks saat membaca rata-rata.</p></div></div><Link href="/usercontrol" class="btn secondary full">Kelola anggota<ArrowRight aria-hidden="true" /></Link></section></div>
+        </template>
+        <template v-else>
+            <section class="welcome-grid"><div class="welcome"><div class="greeting"><Sun class="sun-icon" aria-hidden="true" />Halo, {{ firstName }}. Senang bertemu lagi!</div><h2>Setiap masukan,<br /><span>membantu kita tumbuh.</span></h2><p v-if="evaluation.remaining">Masih ada <strong>{{ evaluation.remaining }} anggota</strong> yang bisa kamu nilai. Luangkan sedikit waktu untuk mengapresiasi dan membantu rekanmu berkembang.</p><p v-else-if="evaluation.total">Terima kasih. Kamu sudah memberikan masukan untuk seluruh anggota dalam daftar.</p><p v-else>Daftar penilaian mengikuti role dan penempatan akunmu. Hubungi Admin jika informasi akun belum sesuai.</p><div class="welcome-actions"><Link v-if="nextTarget" :href="'/penilaian/create/' + encodeURIComponent(nextTarget.nim)" class="btn orange-btn">Mulai penilaian berikutnya<ArrowRight aria-hidden="true" /></Link><Link v-else-if="canEvaluate" href="/penilaian" class="btn orange-btn">{{ evaluation.total ? 'Lihat penilaian selesai' : 'Buka daftar penilaian' }}<ArrowRight aria-hidden="true" /></Link><Link v-else href="/profil" class="btn orange-btn">Periksa profil<ArrowRight aria-hidden="true" /></Link><Link href="/panduan" class="text-action">Lihat panduan<ChevronRight aria-hidden="true" /></Link></div></div>
+                <div class="progress-block"><div class="progress-title"><span>Langkahmu sejauh ini</span><span class="pill">Progres pribadi</span></div><div class="progress-fraction"><strong>{{ evaluation.completed }}</strong><span>/ {{ evaluation.total }}</span></div><p class="progress-subtitle">anggota sudah kamu nilai</p><template v-if="targets.length"><div class="roster-track" :style="{ '--segments': visibleTrack.length }" role="progressbar" aria-label="Progres penilaian anggota" :aria-valuemin="0" :aria-valuemax="evaluation.total" :aria-valuenow="evaluation.completed"><span v-for="target in visibleTrack" :key="target.id_user" class="track-item" :class="{ done: target.sudah_dinilai }" :title="target.nama + ': ' + (target.sudah_dinilai ? 'selesai' : 'belum dinilai')"></span></div><div class="roster-initials" :style="{ '--segments': visibleTrack.length }" aria-hidden="true"><span v-for="target in visibleTrack" :key="target.id_user" :class="{ done: target.sudah_dinilai }">{{ initials(target.nama) }}</span></div><p v-if="targets.length > visibleTrack.length" class="roster-caption">Menampilkan {{ visibleTrack.length }} dari {{ targets.length }} anggota.</p><div class="progress-note"><CircleCheck aria-hidden="true" />{{ evaluation.remaining ? 'Satu penilaian, satu langkah lebih baik.' : 'Semua selesai. Kontribusimu berarti.' }}</div></template><p v-else class="progress-zero">Belum ada target yang tersedia. Periksa role dan penempatanmu bersama Admin.</p></div>
+            </section>
+            <div class="workspace-grid"><section><div class="section-head"><h2>Selanjutnya untukmu<span class="pill">{{ evaluation.remaining }} tersisa</span></h2><Link v-if="canEvaluate" href="/penilaian">Lihat semua<ArrowRight aria-hidden="true" /></Link></div><div class="panel"><MemberRow v-for="target in pending.slice(0, 4)" :key="target.id_user" :target="target" /><div v-if="!pending.length" class="empty-state"><CircleCheck v-if="evaluation.total" aria-hidden="true" /><Users v-else aria-hidden="true" /><h3>{{ evaluation.total ? 'Semua sudah mendapat masukanmu.' : 'Belum ada anggota yang dapat dinilai.' }}</h3><p>{{ evaluation.total ? 'Terima kasih sudah berkontribusi untuk tim.' : 'Hubungi Admin untuk memeriksa penempatan akunmu.' }}</p></div></div></section><EvaluationGuide /></div>
+        </template>
     </DashboardLayout>
 </template>
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import { Sun, ArrowRight, ChevronRight, CircleCheck, Users, ClipboardList, ShieldCheck } from 'lucide-vue-next';
 import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
+import PageHeading from '@/Components/PageHeading.vue';
+import MemberRow from '@/Components/MemberRow.vue';
+import EvaluationGuide from '@/Components/EvaluationGuide.vue';
+import ResultTable from '@/Components/ResultTable.vue';
+import { initials } from '@/lib/workspace';
+const props = defineProps({ targets: { type: Array, default: () => [] }, evaluation: { type: Object, default: () => ({ total: 0, completed: 0, remaining: 0 }) }, overview: { type: Object, default: () => ({ members: 0, assessed: 0, raters: 0, criteria: 0, unassigned: 0 }) }, reportPreview: { type: Array, default: () => [] }, kriterias: { type: Array, default: () => [] } });
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const firstName = computed(() => user.value?.nama?.trim().split(/\s+/u)[0] || 'rekan');
 const isAdmin = computed(() => user.value?.role?.nama_role === 'Admin');
 const canEvaluate = computed(() => ['Kahim', 'Wakahim', 'Kabid', 'Kadiv', 'Staff'].includes(user.value?.role?.nama_role));
+const pending = computed(() => props.targets.filter(target => !target.sudah_dinilai));
+const nextTarget = computed(() => pending.value[0]);
+const visibleTrack = computed(() => props.targets.slice(0, 12));
 </script>

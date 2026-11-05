@@ -103,6 +103,37 @@ class AuthenticationTest extends EvaluationTestCase
             ->where('errors.nim', 'NIM atau password tidak sesuai. Periksa kembali data Anda.'));
     }
 
+    public function test_login_and_logout_share_distinct_success_toasts_at_their_destinations(): void
+    {
+        $user = $this->account();
+        $this->post('/login', $this->credentials($user))->assertRedirect('/dashboard')
+            ->assertSessionHas('toast_id', fn ($id) => Str::isUuid($id));
+        $loginId = session('toast_id');
+        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('flash.toast', [
+            'id' => $loginId, 'message' => 'Berhasil masuk. Selamat datang kembali!', 'tone' => 'success',
+        ]));
+
+        $this->post('/logout')->assertRedirect('/login')
+            ->assertSessionHas('toast_id', fn ($id) => Str::isUuid($id));
+        $this->assertGuest();
+        $logoutId = session('toast_id');
+        $this->assertNotSame($loginId, $logoutId);
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('flash.toast', [
+            'id' => $logoutId, 'message' => 'Anda berhasil keluar dari akun.', 'tone' => 'success',
+        ]));
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('flash.toast', null));
+    }
+
+    public function test_empty_login_fields_have_readable_errors_without_success_metadata_or_password_input(): void
+    {
+        $this->from('/login')->post('/login', ['nim' => '', 'password' => ''])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['nim' => 'NIM wajib diisi.', 'password' => 'Password wajib diisi.'])
+            ->assertSessionMissing('toast_id');
+        $this->assertGuest();
+        $this->assertNull(session()->getOldInput('password'));
+    }
+
     public function test_login_validation_does_not_attempt_authentication_for_invalid_shapes(): void
     {
         foreach ([

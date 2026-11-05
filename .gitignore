@@ -19,6 +19,11 @@
 /storage/*.key
 /storage/pail
 /vendor
+/.impeccable/review/
+/.impeccable/design.json
+/prototypes/emailkomp-campus/.git/
+/prototypes/emailkomp-campus/dist/
+/prototypes/emailkomp-campus-deployment.tar.gz
 Homestead.json
 Homestead.yaml
 Thumbs.db

@@ -1,40 +1,40 @@
 <template>
-    <DashboardLayout title="Hasil penilaian">
-        <div class="rounded-lg bg-white p-4 shadow sm:p-6">
-            <h1 class="text-2xl font-semibold text-gray-900">Hasil penilaian</h1>
-            <p id="results-explanation" class="mt-2 mb-5 max-w-3xl text-sm leading-6 text-gray-700">Setiap kolom menampilkan rata-rata skor kriteria dari penilai yang sudah mengirim. Rata-rata keseluruhan dihitung dari rata-rata kriteria yang tersedia, tanpa pembobotan. Tanda — berarti belum ada nilai.</p>
-            <div class="overflow-x-auto rounded-md border border-gray-200" role="region" aria-label="Tabel hasil penilaian, geser untuk melihat semua kriteria" tabindex="0">
-                <table class="min-w-full text-sm" aria-describedby="results-explanation">
-                    <caption class="sr-only">Rekap rata-rata penilaian anggota, khusus Admin</caption>
-                    <thead class="bg-blue-100 text-gray-900"><tr>
-                        <th scope="col" class="min-w-44 border-b border-gray-200 p-3 text-left">Nama</th>
-                        <th scope="col" class="min-w-32 border-b border-gray-200 p-3 text-left">Penilaian terakhir</th>
-                        <th v-for="criterion in kriterias" :key="criterion.id_kriteria" scope="col" class="min-w-28 border-b border-gray-200 p-3 text-center">{{ criterion.nama_kriteria }}</th>
-                        <th scope="col" class="min-w-32 border-b border-gray-200 p-3 text-center">Rata-rata keseluruhan</th>
-                    </tr></thead>
-                    <tbody class="divide-y divide-gray-200">
-                        <tr v-for="(row, index) in data" :key="row.id_user ?? index" class="hover:bg-gray-50">
-                            <th scope="row" class="p-3 text-left font-medium text-gray-900">{{ row.nama }}</th>
-                            <td class="p-3">{{ dateLabel(row.tanggal) }}</td>
-                            <td v-for="criterion in kriterias" :key="criterion.id_kriteria" class="p-3 text-center">{{ scoreLabel(row.nilai?.[criterion.id_kriteria]) }}</td>
-                            <td class="p-3 text-center font-semibold">{{ scoreLabel(row.rata_rata_semua_kriteria) }}</td>
-                        </tr>
-                        <tr v-if="!data.length"><td :colspan="kriterias.length + 3" class="p-6 text-center text-gray-600">Belum ada penilaian yang dikirim.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <Link href="/dashboard" class="action-button mt-6 border border-gray-300 text-gray-700 hover:bg-gray-100">Kembali ke dashboard</Link>
-        </div>
-    </DashboardLayout>
+<DashboardLayout title="Hasil penilaian">
+<PageHeading title="Hasil penilaian" description="Masukan tim, sebagai bekal untuk tumbuh bersama."><button class="btn primary" type="button" :disabled="!filtered.length" @click="exportResults"><Download aria-hidden="true" />Ekspor CSV</button></PageHeading>
+<div class="data-summary"><div><strong>{{ data.length }}</strong><span>anggota pada rekap</span></div><div><strong>{{ kriterias.length }}</strong><span>kriteria penilaian</span></div><div><strong>1–5</strong><span>skala nilai</span></div><span class="pill">Hanya Admin</span></div>
+<div class="toolbar"><label class="search-box"><Search aria-hidden="true" /><input v-model="search" type="search" aria-label="Cari hasil berdasarkan nama atau NIM" placeholder="Cari nama atau NIM…" /></label><div class="table-toolbar-right"><select v-model="role" class="select" aria-label="Filter role"><option value="">Semua role</option><option v-for="item in roles" :key="item">{{ item }}</option></select><select v-model="sort" class="select" aria-label="Urutkan hasil"><option value="name">Nama A–Z</option><option value="highest">Nilai tertinggi</option><option value="lowest">Nilai terendah</option><option value="latest">Terbaru dinilai</option></select></div></div>
+<ResultTable :rows="filtered" :criteria="kriterias" :empty-text="data.length ? 'Tidak ada hasil yang cocok. Coba nama, NIM, atau role lainnya.' : 'Belum ada penilaian yang dikirim.'" />
+<p class="submit-note">Setiap skor adalah rata-rata kriteria dari penilai yang telah mengirim. Rata-rata keseluruhan dihitung dari rata-rata kriteria yang tersedia, tanpa pembobotan. Tanda — berarti belum ada nilai. Ekspor mengikuti pencarian, filter, dan urutan yang ditampilkan.</p>
+</DashboardLayout>
 </template>
 <script setup>
-import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Download, Search } from 'lucide-vue-next';
 import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
-defineProps({ data: { type: Array, default: () => [] }, kriterias: { type: Array, default: () => [] } });
-const scoreLabel = value => typeof value === 'number' ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(value) : '—';
-function dateLabel(value) {
-    if (!value || value === '-') return '—';
-    const date = new Date(String(value).slice(0, 10) + 'T00:00:00');
-    return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+import PageHeading from '@/Components/PageHeading.vue';
+import ResultTable from '@/Components/ResultTable.vue';
+import { downloadCsv } from '@/lib/workspace';
+const props = defineProps({ data: { type: Array, default: () => [] }, kriterias: { type: Array, default: () => [] } });
+const search = ref(''), role = ref(''), sort = ref('name');
+const roles = computed(() => [...new Set(props.data.map(row => row.role).filter(Boolean))].sort());
+const filtered = computed(() => {
+ const query = search.value.trim().toLocaleLowerCase('id-ID');
+ return props.data.filter(row => (!role.value || row.role === role.value) && (!query || [row.nama, row.nim].some(value => String(value || '').toLocaleLowerCase('id-ID').includes(query)))).sort((a, b) => {
+  if (sort.value === 'latest') return String(b.tanggal).localeCompare(String(a.tanggal)) || a.nama.localeCompare(b.nama, 'id');
+  if (sort.value === 'highest' || sort.value === 'lowest') {
+   const left = typeof a.rata_rata_semua_kriteria === 'number' ? a.rata_rata_semua_kriteria : null;
+   const right = typeof b.rata_rata_semua_kriteria === 'number' ? b.rata_rata_semua_kriteria : null;
+   if (left === null) return right === null ? 0 : 1;
+   if (right === null) return -1;
+   return (sort.value === 'highest' ? right - left : left - right) || a.nama.localeCompare(b.nama, 'id');
+  }
+  return a.nama.localeCompare(b.nama, 'id');
+ });
+});
+function exportResults() {
+ downloadCsv([
+  ['Nama', 'NIM', 'Role', 'Bidang', 'Divisi', ...props.kriterias.map(item => item.nama_kriteria), 'Rata-rata keseluruhan', 'Jumlah penilai', 'Terakhir dinilai'],
+  ...filtered.value.map(row => [row.nama, row.nim, row.role, row.bidang, row.divisi, ...props.kriterias.map(item => typeof row.nilai[item.id_kriteria] === 'number' ? row.nilai[item.id_kriteria] : ''), typeof row.rata_rata_semua_kriteria === 'number' ? row.rata_rata_semua_kriteria : '', row.jumlah_penilai, row.tanggal === '-' ? '' : row.tanggal]),
+ ], 'hasil-penilaian.csv');
 }
 </script>

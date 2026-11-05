@@ -63,10 +63,23 @@ Tes otomatis menggunakan database sementara terisolasi. Tidak ada alasan menjala
 
 ## Struktur kode
 
+Antarmuka mengikuti prototipe campus yang disepakati: sidebar navy, tombol utama oranye pada dashboard anggota, serta font Plus Jakarta Sans dan Source Sans 3 yang disimpan lokal. Dashboard anggota menampilkan progres berdasarkan target yang benar-benar berhak dinilai. Form tidak memilih skor otomatis; semua kriteria harus terisi sebelum tahap tinjauan dan konfirmasi kirim.
+
+Rekap Admin mendukung pencarian nama/NIM, filter role, pengurutan, dan ekspor CSV sesuai hasil yang sedang ditampilkan. CSV melindungi teks yang dapat dibaca sebagai formula spreadsheet. Pencarian pengguna dilakukan di server pada seluruh data, dengan filter dan pagination tetap tersimpan di URL. Profil pribadi dan panduan tersedia untuk Admin serta anggota. Tampilan demo, pergantian role, dan angka contoh tidak digunakan dalam aplikasi.
+
+Notifikasi berhasil untuk tambah, ubah, hapus pengguna, dan perubahan password memakai komponen toast Vue sendiri. Toast tampil selama 5 detik, maksimum 3 sekaligus, dengan antrean dan tombol tutup. Durasi dijeda saat hover, fokus keyboard, atau tab berada di latar belakang. ID flash mencegah notifikasi yang sama diulang ketika kembali melalui riwayat navigasi. Validasi tetap di formulir dan pengiriman penilaian tetap memakai halaman konfirmasi.
+
+Khusus autentikasi, seluruh pesan login/logout memakai toast: berhasil masuk, gagal masuk, isian login tidak valid, pembatasan percobaan, dan berhasil keluar. Toast kesalahan menetap sampai ditutup atau pengguna mencoba masuk lagi. Kolom yang tidak valid tetap ditandai tanpa pesan inline ganda. Tampilan login awal dipertahankan.
+
+Jalankan `node --test tests/Unit/workspace.test.mjs tests/Unit/toasts.test.mjs` untuk memeriksa kelengkapan skor, keamanan format CSV, antrean toast, jeda durasi, dan pencegahan pengulangan. Font beserta lisensinya berada di `resources/fonts`.
+
 - `app/Support/EvaluationEligibility.php`: aturan target penilaian.
+- `app/Support/EvaluationWorkspace.php`: daftar target dan progres pribadi tanpa query per anggota.
+- `app/Support/EvaluationReport.php`: agregasi nilai, metadata anggota, dan jumlah penilai unik.
 - `app/Actions/SubmitEvaluation.php`: validasi lengkap, otorisasi ulang, transaksi, dan penolakan pengiriman ganda.
 - `app/Http/Controllers`: autentikasi, pengguna, formulir, serta rekap.
 - `app/Http/Middleware/HandleInertiaRequests.php`: data auth dan notifikasi yang dibagikan ke halaman.
 - `resources/js/Pages`: halaman Vue; `resources/js/Components`: form, dialog, dan pesan bersama.
 - `resources/views/app.blade.php`: shell Inertia. Tampilan Blade sebelum migrasi ke Vue sudah dihapus.
+- `resources/css/app.css` dimuat sekali melalui `@vite` di shell Blade. Jangan mengimpornya lagi dari `app.js` agar stylesheet tidak termuat ganda saat development. Sidebar tidak memiliki scroll menu, kartu panduan bawah, atau profil bawah; transisi ringkas mengikuti preferensi reduced motion.
 - `database`: migrasi dan data awal; `tests`: pengujian otomatis.

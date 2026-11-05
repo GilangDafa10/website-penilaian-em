@@ -6,6 +6,7 @@ use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserProfilController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/', [AuthController::class, 'showLogin']);
@@ -16,6 +17,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [AuthController::class, 'showDashboard'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/panduan', fn () => Inertia::render('MainContent/Panduan'))->name('panduan');
+    Route::get('/profil', [UserProfilController::class, 'show'])->name('userProfil.show');
+    Route::post('/profil', [UserProfilController::class, 'updatePassword'])->name('userProfil.update-password');
 
     Route::middleware('role:Admin')->group(function () {
         Route::resource('usercontrol', UserController::class)->except('show')->names([
@@ -34,7 +38,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/penilaian', [PenilaianController::class, 'index'])->name('penilaian.index');
         Route::get('/penilaian/create/{nim}', [PenilaianController::class, 'create'])->name('penilaian.create');
         Route::post('/penilaian', [PenilaianController::class, 'store'])->name('penilaian.store');
-        Route::get('/profil', [UserProfilController::class, 'show'])->name('userProfil.show');
-        Route::post('/profil', [UserProfilController::class, 'updatePassword'])->name('userProfil.update-password');
     });
 });

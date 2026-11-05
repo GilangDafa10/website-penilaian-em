@@ -1,13 +1,13 @@
 <template>
     <Teleport to="body">
-        <div v-if="show" class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-4" @click.self="close">
-            <section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" :aria-busy="processing" tabindex="-1" class="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl" @keydown="onKeydown">
-                <h2 id="delete-dialog-title" class="text-xl font-semibold text-gray-900">{{ title }}</h2>
-                <p id="delete-dialog-description" class="mt-3 text-gray-700">{{ message }}</p>
-                <p v-if="error" role="alert" class="mt-3 text-sm text-red-800">{{ error }}</p>
-                <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-                    <button ref="cancelButton" type="button" @click="close" :disabled="processing" class="action-button border border-gray-300 text-gray-800 hover:bg-gray-100">Batal</button>
-                    <button type="button" @click="confirm" :disabled="processing" class="action-button bg-red-700 text-white hover:bg-red-800">{{ processing ? 'Menghapus…' : confirmText }}</button>
+        <div v-if="show" class="modal-backdrop" @click.self="close">
+            <section ref="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" :aria-busy="processing" tabindex="-1" class="modal" @keydown="onKeydown">
+                <div class="modal-head"><h2 id="delete-dialog-title">{{ title }}</h2></div>
+                <p id="delete-dialog-description">{{ message }}</p>
+                <p v-if="error" role="alert" class="field-error">{{ error }}</p>
+                <div class="modal-actions">
+                    <button ref="cancelButton" type="button" @click="close" :disabled="processing" class="btn secondary">Batal</button>
+                    <button type="button" @click="confirm" :disabled="processing" class="btn danger">{{ processing ? 'Menghapus…' : confirmText }}</button>
                 </div>
             </section>
         </div>

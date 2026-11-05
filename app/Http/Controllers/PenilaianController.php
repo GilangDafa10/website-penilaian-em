@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Actions\SubmitEvaluation;
 use App\Models\Kriteria;
-use App\Models\Penilaian;
 use App\Models\User;
 use App\Support\EvaluationEligibility;
+use App\Support\EvaluationWorkspace;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -14,26 +14,16 @@ class PenilaianController extends Controller
 {
     public function __construct(private EvaluationEligibility $eligibility) {}
 
-    public function index(Request $request)
+    public function index(Request $request, EvaluationWorkspace $workspace)
     {
         $user = $request->user();
-        $daftarTarget = $this->eligibility->targetsFor($user)
-            ->with('jabatan', 'role')
-            ->get();
-
-        $daftarTargetWithStatus = $daftarTarget->map(function ($target) use ($user) {
-            $target->sudah_dinilai = Penilaian::where('id_penilai', $user->id_user)
-                ->where('id_dinilai', $target->id_user)
-                ->exists();
-
-            return $target;
-        });
+        $targets = $workspace->targetsFor($user);
+        $filters = $request->validate(['search' => 'nullable|string|max:100']);
 
         return Inertia::render('Penilaian/Index', [
-            'daftarTarget' => $daftarTargetWithStatus,
-            'auth' => [
-                'user' => $user->load('role', 'jabatan'),
-            ],
+            'daftarTarget' => $targets,
+            'evaluation' => $workspace->progress($targets),
+            'filters' => ['search' => $filters['search'] ?? ''],
         ]);
     }
 
@@ -47,7 +37,7 @@ class PenilaianController extends Controller
 
         return Inertia::render('Penilaian/Create', [
             'target' => $target,
-            'kriteria' => Kriteria::all(),
+            'kriteria' => Kriteria::orderBy('id_kriteria')->get(),
         ]);
     }
 
@@ -63,6 +53,7 @@ class PenilaianController extends Controller
 
         return redirect()
             ->route('penilaian.index')
+            ->with('evaluation_submitted', ['nama' => $targetUser->nama])
             ->with('success', 'Penilaian berhasil disimpan.');
     }
 
