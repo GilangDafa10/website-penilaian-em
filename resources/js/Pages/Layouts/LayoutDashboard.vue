@@ -31,7 +31,6 @@
                 <StatusMessage v-if="page.props.flash?.success && !page.props.flash?.toast" :message="page.props.flash.success" />
                 <StatusMessage v-if="page.props.flash?.error" :message="page.props.flash.error" tone="error" />
                 <slot />
-                <footer class="footer"><span>E-Mailkomp · Ruang evaluasi anggota</span><span class="footer-caption">Eksekutif Mahasiswa Ilmu Komputer</span><Link href="/panduan">Panduan penilaian</Link></footer>
             </main>
         </div>
     </div>

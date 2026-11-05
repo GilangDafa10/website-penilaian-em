@@ -1,5 +1,28 @@
 <template>
-<DashboardLayout title="Panduan"><PageHeading title="Ruang panduan" description="Sedikit arahan untuk masukan yang lebih bermakna." /><section class="panel profile-panel"><div class="profile-header"><BookOpen class="help-emblem" aria-hidden="true" /><div><h2>Mulai dari pengalaman bersama.</h2><p class="muted small">Penilaian rekan kerja di E-Mailkomp</p></div></div><section v-for="item in sections" :key="item.title" class="help-section"><h2>{{ item.title }}</h2><p>{{ item.body }}</p></section><div class="form-actions"><Link :href="isAdmin ? '/hasilnilai' : '/penilaian'" class="btn primary">{{ isAdmin ? 'Buka hasil penilaian' : 'Buka daftar penilaian' }}<ArrowRight aria-hidden="true" /></Link><Link href="/profil" class="btn secondary">Periksa profil</Link></div></section></DashboardLayout>
+  <DashboardLayout title="Panduan">
+    <PageHeading title="Ruang panduan" description="Sedikit arahan untuk masukan yang lebih bermakna." />
+    <section class="panel profile-panel w-full min-w-0 max-w-none!">
+      <div class="profile-header">
+        <BookOpen class="help-emblem" aria-hidden="true" />
+        <div>
+          <h2>Mulai dari pengalaman bersama.</h2>
+          <p class="muted small">Penilaian rekan kerja di E-Mailkomp</p>
+        </div>
+      </div>
+      <div class="grid gap-x-8 md:grid-cols-2 lg:grid-cols-3">
+        <section v-for="item in sections" :key="item.title" class="help-section min-w-0">
+          <h2>{{ item.title }}</h2>
+          <p>{{ item.body }}</p>
+        </section>
+      </div>
+      <div class="form-actions">
+        <Link :href="isAdmin ? '/hasilnilai' : '/penilaian'" class="btn primary">
+          {{ isAdmin ? 'Buka hasil penilaian' : 'Buka daftar penilaian' }}<ArrowRight aria-hidden="true" />
+        </Link>
+        <Link href="/profil" class="btn secondary">Periksa profil</Link>
+      </div>
+    </section>
+  </DashboardLayout>
 </template>
 <script setup>
 import { computed } from 'vue';

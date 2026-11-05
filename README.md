@@ -67,6 +67,8 @@ Antarmuka mengikuti prototipe campus yang disepakati: sidebar navy, tombol utama
 
 Rekap Admin mendukung pencarian nama/NIM, filter role, pengurutan, dan ekspor CSV sesuai hasil yang sedang ditampilkan. CSV melindungi teks yang dapat dibaca sebagai formula spreadsheet. Pencarian pengguna dilakukan di server pada seluruh data, dengan filter dan pagination tetap tersimpan di URL. Profil pribadi dan panduan tersedia untuk Admin serta anggota. Tampilan demo, pergantian role, dan angka contoh tidak digunakan dalam aplikasi.
 
+Tambah anggota dibuka sebagai modal di daftar pengguna, dengan tampilan penuh pada ponsel. Isian dipertahankan saat validasi gagal; penutupan formulir yang sudah diisi meminta konfirmasi. Setelah berhasil, modal menutup dan konteks pencarian/filter/halaman daftar tetap dipakai. URL tambah lama mengarahkan ke modal. Ubah pengguna tetap menggunakan halaman tersendiri; kedua formulir memakai `UserFields.vue`.
+
 Notifikasi berhasil untuk tambah, ubah, hapus pengguna, dan perubahan password memakai komponen toast Vue sendiri. Toast tampil selama 5 detik, maksimum 3 sekaligus, dengan antrean dan tombol tutup. Durasi dijeda saat hover, fokus keyboard, atau tab berada di latar belakang. ID flash mencegah notifikasi yang sama diulang ketika kembali melalui riwayat navigasi. Validasi tetap di formulir dan pengiriman penilaian tetap memakai halaman konfirmasi.
 
 Khusus autentikasi, seluruh pesan login/logout memakai toast: berhasil masuk, gagal masuk, isian login tidak valid, pembatasan percobaan, dan berhasil keluar. Toast kesalahan menetap sampai ditutup atau pengguna mencoba masuk lagi. Kolom yang tidak valid tetap ditandai tanpa pesan inline ganda. Tampilan login awal dipertahankan.
@@ -83,3 +85,7 @@ Jalankan `node --test tests/Unit/workspace.test.mjs tests/Unit/toasts.test.mjs` 
 - `resources/views/app.blade.php`: shell Inertia. Tampilan Blade sebelum migrasi ke Vue sudah dihapus.
 - `resources/css/app.css` dimuat sekali melalui `@vite` di shell Blade. Jangan mengimpornya lagi dari `app.js` agar stylesheet tidak termuat ganda saat development. Sidebar tidak memiliki scroll menu, kartu panduan bawah, atau profil bawah; transisi ringkas mengikuti preferensi reduced motion.
 - `database`: migrasi dan data awal; `tests`: pengujian otomatis.
+
+## Preferensi pengerjaan
+
+Utamakan perubahan minimal sesuai permintaan dan gunakan file/komponen yang sudah ada. Buat file baru hanya jika benar-benar dibutuhkan fitur. Jangan menambah dokumen desain, metadata, atau berkas pendukung tanpa kebutuhan jelas; hapus artefak sementara setelah selesai. Jalankan pemeriksaan yang sebanding dengan perubahan.

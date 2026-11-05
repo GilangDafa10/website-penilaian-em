@@ -31,16 +31,15 @@ class UserController extends Controller
         return Inertia::render('UserControl/Index', [
             'users' => $users,
             'roles' => Role::all(),
+            'jabatans' => Jabatan::orderBy('bidang')->orderBy('divisi')->orderBy('nama_jabatan')->get(),
+            'openCreate' => $request->boolean('create'),
             'filters' => ['search' => $search, 'role' => $filters['role'] ?? null],
         ]);
     }
 
     public function create()
     {
-        return Inertia::render('UserControl/Create', [
-            'jabatans' => Jabatan::all(),
-            'roles' => Role::all(),
-        ]);
+        return redirect()->route('userControl.index', ['create' => 1]);
     }
 
     public function store(Request $request)
@@ -51,11 +50,17 @@ class UserController extends Controller
             'password' => 'required|string|min:6|max:255',
             'role_id' => 'required|integer|exists:roles,id',
             'id_jabatan' => 'nullable|integer|exists:jabatans,id_jabatan',
+            'return_context' => 'sometimes|array:search,role,page',
+            'return_context.search' => 'nullable|string|max:100',
+            'return_context.role' => 'nullable|integer|exists:roles,id',
+            'return_context.page' => 'nullable|integer|min:1|max:2147483647',
         ]);
+        $context = array_filter($data['return_context'] ?? [], fn ($value) => $value !== null && $value !== '');
+        unset($data['return_context']);
         $data['password'] = Hash::make($data['password']);
         User::create($data);
 
-        return redirect()->route('userControl.index')
+        return redirect()->route('userControl.index', $context)
             ->with('success', 'Pengguna berhasil ditambahkan.')
             ->with('toast_id', (string) Str::uuid());
     }
