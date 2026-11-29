@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Penilaian extends Model
 {
     protected $primaryKey = 'id_penilaian';
+
     protected $fillable = [
         'id_penilai',
         'id_dinilai',

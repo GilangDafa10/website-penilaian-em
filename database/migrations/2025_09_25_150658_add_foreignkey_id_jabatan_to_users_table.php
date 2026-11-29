@@ -11,13 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (! Schema::hasColumn('users', 'id_jabatan')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->unsignedBigInteger('id_jabatan')->nullable();
+            });
+        }
+
         Schema::table('users', function (Blueprint $table) {
-            // Pastikan tipe kolom sesuai (unsignedBigInteger)
-            // Jika belum, Anda mungkin perlu mengubah tipe kolom dulu
             $table->foreign('id_jabatan')
                 ->references('id_jabatan')
                 ->on('jabatans')
-                ->onDelete('cascade') // atau 'set null', 'restrict', dll
+                ->nullOnDelete()
                 ->onUpdate('cascade');
         });
     }
@@ -28,7 +32,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Hapus foreign key constraint terlebih dahulu
             $table->dropForeign(['id_jabatan']);
         });
     }

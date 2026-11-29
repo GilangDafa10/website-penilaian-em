@@ -1,0 +1,19 @@
+<template>
+    <div
+        class="flex justify-between items-center mb-6.75 gap-4 [&_p]:text-muted [&_p]:text-[15px] [&_p]:mt-2.25
+            [&_h1]:text-[27px] [&_h1]:tracking-[-.8px] max-[601px]:items-start max-[601px]:mb-5.5 max-[601px]:gap-3.75
+            max-[601px]:flex-wrap max-[601px]:[&_h1]:text-2xl max-[601px]:[&_h1]:leading-[1.4]
+            max-[601px]:[&_p]:text-sm max-[601px]:[&_p]:mt-1.75 max-[601px]:[&_[data-ui=btn]]:text-[10px]
+            max-[601px]:[&_[data-ui=btn]]:p-2.75"
+    >
+        <div>
+            <h1>{{ title }}</h1>
+            <p v-if="description">{{ description }}</p>
+        </div>
+        <slot />
+    </div>
+</template>
+
+<script setup>
+defineProps({ title: String, description: String });
+</script>

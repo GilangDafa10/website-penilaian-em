@@ -12,19 +12,16 @@ class CheckRole
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        // ambil nama role dari relasi
-        $userRole = $user->role->nama_role ?? null;
+        $userRole = $user->role?->nama_role;
 
-        // dd($userRole);
-
-        if (in_array($userRole, $roles)) {
+        if (in_array($userRole, $roles, true)) {
             return $next($request);
         }
 
-        abort(403, 'Unauthorized');
+        abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
     }
 }

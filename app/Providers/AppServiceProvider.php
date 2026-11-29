@@ -3,8 +3,6 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-// use Illuminate\Support\Facades\Inertia;
-use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,14 +17,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot()
+    public function boot(): void
     {
-        Inertia::share([
-            'auth' => function () {
-                return [
-                    'user' => auth()->check() ? auth()->user() : null,
-                ];
-            },
-        ]);
+        // Shared page data is defined in HandleInertiaRequests.
     }
 }

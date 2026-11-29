@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class UserProfilController extends Controller
 {
@@ -35,6 +36,7 @@ class UserProfilController extends Controller
         $user->password = Hash::make($request->new_password);
         $user->save();
 
-        return back()->with('success', 'Password berhasil diperbarui!');
+        return back()->with('success', 'Password berhasil diperbarui!')
+            ->with('toast_id', (string) Str::uuid());
     }
 }

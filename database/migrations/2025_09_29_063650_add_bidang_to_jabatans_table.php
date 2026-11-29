@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('jabatans', function (Blueprint $table) {
-            $table->renameColumn('divisi_bidang', 'divisi')->nullable();
-            $table->string('bidang', 50)->before('divisi');
+            $table->renameColumn('divisi_bidang', 'divisi');
+        });
+
+        Schema::table('jabatans', function (Blueprint $table) {
+            $table->string('divisi', 50)->nullable()->change();
+            $table->string('bidang', 50)->nullable();
         });
     }
 
@@ -24,6 +28,7 @@ return new class extends Migration
     {
         Schema::table('jabatans', function (Blueprint $table) {
             $table->renameColumn('divisi', 'divisi_bidang');
+            $table->dropColumn('bidang');
         });
     }
 };

@@ -1,11 +1,105 @@
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../**/*.vue';
 
+/* Shared visual tokens; one-off measurements stay next to their markup. */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: Source, sans-serif;
+    --font-display: Jakarta, sans-serif;
+    --font-ui: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --color-brand: #011b54;
+    --color-accent: #f47b20;
+    --color-canvas: #f4f7fc;
+    --color-ink: #1e293b;
+    --color-muted: #637189;
+    --color-line: #e5eaf1;
+    --color-success: #087f5b;
+}
+
+@font-face {
+    font-family: Jakarta;
+    src: url('../fonts/plus-jakarta-sans.ttf') format('truetype');
+    font-weight: 200 800;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Source;
+    src: url('../fonts/source-sans-3.ttf') format('truetype');
+    font-weight: 200 900;
+    font-display: swap;
+}
+
+@layer base {
+    html {
+        @apply bg-canvas font-sans text-ink;
+        font-synthesis: none;
+    }
+
+    button, a, input, select {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button, a {
+        @apply touch-manipulation;
+    }
+
+    button {
+        @apply cursor-pointer;
+    }
+
+    button:disabled {
+        @apply cursor-not-allowed opacity-45;
+    }
+
+    svg {
+        @apply size-5 shrink-0 stroke-[1.7];
+    }
+
+    h1, h2, h3 {
+        @apply font-display;
+    }
+
+    h1 {
+        @apply text-[34px] leading-[1.3] font-[750] tracking-[-1.15px];
+    }
+
+    h2 {
+        @apply text-[19px] leading-[1.45] tracking-[-.5px];
+    }
+
+    h3 {
+        @apply text-base leading-[1.5] tracking-[-.3px];
+    }
+
+    p {
+        @apply leading-[1.6];
+    }
+
+    :focus-visible {
+        @apply outline-3 outline-solid outline-[#ea9a41] outline-offset-4;
+    }
+
+    ::selection {
+        @apply bg-[#ffd6b5] text-brand;
+    }
+
+    input {
+        @apply caret-brand;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            @apply animate-none! transition-none! scroll-auto!;
+        }
+    }
+}
+
+/* Native dialog entrance; layout and state styles use Tailwind in the component. */
+@keyframes member-dialog-enter {
+    from { opacity: .7; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
 }
