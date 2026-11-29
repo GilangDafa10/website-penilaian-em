@@ -1,6 +1,6 @@
 <template>
     <DashboardLayout title="Hasil penilaian">
-        <PageHeading title="Hasil penilaian" description="Masukan tim, sebagai bekal untuk tumbuh bersama.">
+        <PageHeading title="Hasil penilaian" description="Lihat rekap penilaian anggota dan unduh hasilnya.">
             <button
                 data-ui="btn"
                 class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
@@ -8,9 +8,10 @@
                     [&_svg]:w-4 bg-brand text-white hover:bg-[#173c7d] max-[601px]:py-3 max-[601px]:px-3.5
                     max-[601px]:text-[11px] min-[601px]:text-[13px]"
                 type="button"
-                :disabled="!filtered.length"
+                :disabled="!filtered.length || exporting"
+                :aria-busy="exporting"
                 @click="exportResults"
-            ><Download aria-hidden="true" />Ekspor CSV</button>
+            ><Download aria-hidden="true" />{{ exporting ? 'Menyiapkan Excel…' : 'Ekspor Excel' }}</button>
         </PageHeading>
         <div
             class="flex gap-8.5 items-center py-5.25 px-6.25 bg-white border border-line rounded-xl mb-6 [&>div]:flex
@@ -62,26 +63,30 @@
             </label>
             <div class="flex gap-2.5 flex-wrap max-[601px]:w-full max-[601px]:[&_[data-ui=select]]:flex-1
                      max-[601px]:[&_[data-ui=select]]:w-0">
-                <select
-                    v-model="role"
-                    data-ui="select"
-                    class="min-h-10.5 py-2 px-3.25 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
-                    aria-label="Filter role"
-                >
-                    <option value="">Semua role</option>
-                    <option v-for="item in roles" :key="item">{{ item }}</option>
-                </select>
-                <select
-                    v-model="sort"
-                    data-ui="select"
-                    class="min-h-10.5 py-2 px-3.25 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
-                    aria-label="Urutkan hasil"
-                >
-                    <option value="name">Nama A–Z</option>
-                    <option value="highest">Nilai tertinggi</option>
-                    <option value="lowest">Nilai terendah</option>
-                    <option value="latest">Terbaru dinilai</option>
-                </select>
+                <div data-ui="select" class="relative min-w-0">
+                    <select
+                        v-model="role"
+                        class="w-full min-w-0 min-h-10.5 appearance-none py-2 pl-3.25 pr-10 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
+                        aria-label="Filter role"
+                    >
+                        <option value="">Semua role</option>
+                        <option v-for="item in roles" :key="item">{{ item }}</option>
+                    </select>
+                    <ChevronDown aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
+                </div>
+                <div data-ui="select" class="relative min-w-0">
+                    <select
+                        v-model="sort"
+                        class="w-full min-w-0 min-h-10.5 appearance-none py-2 pl-3.25 pr-10 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
+                        aria-label="Urutkan hasil"
+                    >
+                        <option value="name">Nama A–Z</option>
+                        <option value="highest">Nilai tertinggi</option>
+                        <option value="lowest">Nilai terendah</option>
+                        <option value="latest">Terbaru dinilai</option>
+                    </select>
+                    <ChevronDown aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
+                </div>
             </div>
         </div>
         <ResultTable
@@ -95,13 +100,15 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Download, Search } from 'lucide-vue-next';
+import { Download, Search, ChevronDown } from 'lucide-vue-next';
 import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
 import PageHeading from '@/Components/PageHeading.vue';
 import ResultTable from '@/Components/ResultTable.vue';
-import { downloadCsv } from '@/lib/workspace';
+import { downloadExcel } from '@/lib/workspace';
+import { toast } from '@/lib/toasts';
 const props = defineProps({ data: { type: Array, default: () => [] }, kriterias: { type: Array, default: () => [] } });
 const search = ref(''), role = ref(''), sort = ref('name');
+const exporting = ref(false);
 const roles = computed(() => [...new Set(props.data.map(row => row.role).filter(Boolean))].sort());
 const filtered = computed(() => {
  const query = search.value.trim().toLocaleLowerCase('id-ID');
@@ -117,10 +124,18 @@ const filtered = computed(() => {
   return a.nama.localeCompare(b.nama, 'id');
  });
 });
-function exportResults() {
- downloadCsv([
-  ['Nama', 'NIM', 'Role', 'Bidang', 'Divisi', ...props.kriterias.map(item => item.nama_kriteria), 'Rata-rata keseluruhan', 'Jumlah penilai', 'Terakhir dinilai'],
-  ...filtered.value.map(row => [row.nama, row.nim, row.role, row.bidang, row.divisi, ...props.kriterias.map(item => typeof row.nilai[item.id_kriteria] === 'number' ? row.nilai[item.id_kriteria] : ''), typeof row.rata_rata_semua_kriteria === 'number' ? row.rata_rata_semua_kriteria : '', row.jumlah_penilai, row.tanggal === '-' ? '' : row.tanggal]),
- ], 'hasil-penilaian.csv');
+async function exportResults() {
+ if (exporting.value || !filtered.value.length) return;
+ exporting.value = true;
+ try {
+  await downloadExcel([
+   ['Nama', 'NIM', 'Role', 'Bidang', 'Divisi', ...props.kriterias.map(item => item.nama_kriteria), 'Rata-rata keseluruhan', 'Jumlah penilai', 'Terakhir dinilai'],
+   ...filtered.value.map(row => [row.nama, row.nim, row.role, row.bidang, row.divisi, ...props.kriterias.map(item => typeof row.nilai[item.id_kriteria] === 'number' ? row.nilai[item.id_kriteria] : ''), typeof row.rata_rata_semua_kriteria === 'number' ? row.rata_rata_semua_kriteria : '', row.jumlah_penilai, row.tanggal === '-' ? '' : row.tanggal]),
+  ], 'hasil-penilaian.xlsx');
+ } catch {
+  toast.error('File Excel belum dapat dibuat. Silakan coba lagi.');
+ } finally {
+  exporting.value = false;
+ }
 }
 </script>

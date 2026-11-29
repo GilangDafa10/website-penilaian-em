@@ -1,6 +1,6 @@
 <template>
     <DashboardLayout title="Profil">
-        <PageHeading title="Profil saya" description="Kenali peranmu, jaga keamanan akunmu." />
+        <PageHeading title="Profil saya" description="Periksa data akunmu atau ubah password di sini." />
         <div class="grid items-start gap-6 lg:grid-cols-2">
             <section
                 class="bg-white border border-line rounded-xl overflow-hidden p-7.5 my-0 mx-auto max-[601px]:py-6

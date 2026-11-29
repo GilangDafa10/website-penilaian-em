@@ -50,7 +50,7 @@
                     </div>
                 </section>
             </template>
-            <template v-else>
+            <div v-show="!confirmingClose" class="flex flex-col min-h-0 flex-1">
                 <header
                     class="flex items-start justify-between gap-5 pt-6.25 pr-7 pb-5.25 pl-7 border-b border-b-line shrink-0
                         [&_h2]:text-[21px] [&_p]:text-muted [&_p]:text-[15px] [&_p]:mt-1.75 [&_p]:leading-[1.6]
@@ -60,14 +60,14 @@
                         max-[601px]:[&_h2]:text-xl max-[601px]:[&_p]:text-sm"
                 >
                     <div>
-                        <h2 id="create-member-title">Tambah anggota</h2>
-                        <p id="create-member-description">Siapkan akun dan penempatan anggota organisasi.</p>
+                        <h2 id="create-member-title">{{ user ? 'Ubah anggota' : 'Tambah anggota' }}</h2>
+                        <p id="create-member-description">{{ user ? 'Perbarui akun ' + user.nama + ' dan penempatannya.' : 'Siapkan akun dan penempatan anggota organisasi.' }}</p>
                     </div>
                     <button
                         type="button"
                         data-ui="icon-button"
                         class="w-9.5 h-10.5 bg-transparent grid place-items-center text-[#536179] rounded-lg hover:bg-[#f0f3f9]"
-                        aria-label="Tutup tambah anggota"
+                        :aria-label="user ? 'Tutup ubah anggota' : 'Tutup tambah anggota'"
                         :disabled="form.processing"
                         @click="requestClose"
                     >
@@ -80,7 +80,8 @@
                             [scrollbar-width:thin] max-[601px]:py-5.5 max-[601px]:px-5"
                     >
                         <ErrorSummary :errors="form.errors" />
-                        <UserFields :form="form" :roles="roles" :jabatans="jabatans" id-prefix="new-user" />
+                        <UserFields :key="formSession" ref="userFields" :form="form" :roles="roles" :jabatans="jabatans" :editing="Boolean(user)" id-prefix="new-user" />
+                        <p v-if="user" class="text-sm text-muted mt-2.25 leading-[1.6]">Kosongkan password jika tidak ingin menggantinya.</p>
                     </div>
                     <footer
                         class="flex justify-end gap-3 py-4.75 px-7 border-t border-t-line bg-white shrink-0 max-[601px]:pt-4
@@ -105,10 +106,10 @@
                                 [&_svg]:w-4 bg-brand text-white hover:bg-[#173c7d] max-[601px]:py-3 max-[601px]:px-3.5
                                 max-[601px]:text-[11px] min-[601px]:text-[13px]"
                             :disabled="form.processing"
-                        >{{ form.processing ? 'Menyimpan…' : 'Simpan anggota' }}</button>
+                        >{{ form.processing ? 'Menyimpan…' : user ? 'Simpan perubahan' : 'Simpan anggota' }}</button>
                     </footer>
                 </form>
-            </template>
+            </div>
         </dialog>
     </Teleport>
 </template>
@@ -122,6 +123,7 @@ import UserFields from '@/Components/UserFields.vue';
 
 const props = defineProps({
     show: Boolean,
+    user: { type: Object, default: null },
     roles: { type: Array, default: () => [] },
     jabatans: { type: Array, default: () => [] },
     context: { type: Object, default: () => ({}) },
@@ -129,6 +131,8 @@ const props = defineProps({
 const emit = defineEmits(['close', 'saved']);
 const dialog = ref(null), confirmingClose = ref(false), continueButton = ref(null);
 const form = useForm({ nama: '', nim: '', password: '', role_id: '', id_jabatan: null });
+const userFields = ref(null);
+const formSession = ref(0);
 let returnFocus, previousOverflow = '', scrollLocked = false;
 
 function restorePage() {
@@ -142,6 +146,11 @@ function focusName() {
 watch(() => props.show, async show => {
     if (show) {
         returnFocus = document.activeElement;
+        formSession.value++;
+        form.defaults({
+            nama: props.user?.nama ?? '', nim: props.user?.nim ?? '', password: '',
+            role_id: props.user?.role_id ?? '', id_jabatan: props.user?.id_jabatan ?? null,
+        });
         form.reset();
         form.clearErrors();
         confirmingClose.value = false;
@@ -202,13 +211,14 @@ function onKeydown(event) {
     }
 }
 function submit() {
-    if (form.processing) return;
-    form.transform(data => ({ ...data, return_context: props.context })).post('/usercontrol', {
-        preserveState: true,
-        preserveScroll: true,
-        errorBag: 'createUser',
-        onSuccess: () => { form.reset(); form.clearErrors(); emit('saved'); },
-    });
+    if (form.processing || !userFields.value?.validatePlacement()) return;
+    form.transform(data => ({ ...data, return_context: props.context })).submit(
+        props.user ? 'put' : 'post', props.user ? '/usercontrol/' + props.user.id_user : '/usercontrol', {
+            preserveState: true,
+            preserveScroll: true,
+            errorBag: props.user ? 'editUser' : 'createUser',
+            onSuccess: () => { form.reset(); form.clearErrors(); emit('saved'); },
+        });
 }
 onBeforeUnmount(() => { dialog.value?.close(); restorePage(); });
 </script>

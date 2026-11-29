@@ -208,14 +208,14 @@
                     <button
                         type="button"
                         data-ui="icon-button"
-                        class="w-9.5 h-10.5 bg-transparent grid place-items-center text-[#536179] rounded-lg hover:bg-[#f0f3f9] relative
+                        class="w-9.5 h-10.5 bg-transparent grid place-items-center text-[#536179] rounded-lg hover:bg-[#f0f3f9]
                             max-[601px]:h-8.75 max-[601px]:w-7.5"
-                        :class="page.props.evaluation?.remaining > 0 ? 'after:absolute after:top-2.25 after:right-2.25 after:size-1.25 after:rounded-full after:bg-accent after:shadow-[0_0_0_2px_white]' : ''"
                         aria-label="Informasi penilaian"
+                        title="Informasi penilaian"
                         :aria-expanded="popover === 'info'"
                         @click="togglePopover('info')"
                     >
-                        <Bell aria-hidden="true" />
+                        <Info aria-hidden="true" />
                     </button>
                     <div class="h-6.5 w-px bg-line max-[601px]:hidden"></div>
                     <button
@@ -232,7 +232,7 @@
                         class="absolute top-13 right-0 z-35 w-71.25 rounded-[11px] border border-line bg-white p-4.75 text-ink
                             shadow-[0_12px_35px_#011b541a] max-[601px]:-right-1.25 max-[601px]:w-[min(285px,calc(100vw_-_32px))]
                             [&_h2]:mb-2 [&_h2]:text-[15px] [&_p]:text-sm [&_p]:leading-[1.6] [&_p]:wrap-anywhere [&_p]:text-muted"
-                        aria-label="Informasi akun"
+                        :aria-label="popover === 'info' ? 'Informasi penilaian' : 'Informasi akun'"
                     >
                         <template v-if="popover === 'info'">
                             <h2>{{ isAdmin ? 'Ruang evaluasi organisasi' : 'Status penilaianmu' }}</h2>
@@ -283,7 +283,7 @@
                     max-[601px]:px-4.5 max-[601px]:py-6"
                 tabindex="-1"
             >
-                <StatusMessage v-if="page.props.flash?.success && !page.props.flash?.toast" :message="page.props.flash.success" />
+                <StatusMessage v-if="page.props.flash?.success && !page.props.flash?.toast && !page.props.flash?.evaluationSubmitted" :message="page.props.flash.success" />
                 <StatusMessage v-if="page.props.flash?.error" :message="page.props.flash.error" tone="error" />
                 <slot />
             </main>
@@ -294,7 +294,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Home, Users, ClipboardList, UserRound, BarChart3, CircleHelp, ArrowRight, Bell, Search, Menu, X, ChevronRight, PanelLeftOpen, PanelLeftClose, LogOut } from 'lucide-vue-next';
+import { Home, Users, ClipboardList, UserRound, BarChart3, CircleHelp, ArrowRight, Info, Search, Menu, X, ChevronRight, PanelLeftOpen, PanelLeftClose, LogOut } from 'lucide-vue-next';
 import StatusMessage from '@/Components/StatusMessage.vue';
 import { initials } from '@/lib/workspace';
 import logoEM from '../../../images/logo-em.png';

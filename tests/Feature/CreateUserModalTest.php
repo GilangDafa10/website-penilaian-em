@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Support\EvaluationEligibility;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\EvaluationTestCase;
@@ -76,5 +77,48 @@ class CreateUserModalTest extends EvaluationTestCase
         $this->actingAs($this->member('Staff'))->get('/usercontrol?create=1')->assertForbidden();
         $this->get('/usercontrol/create')->assertForbidden();
         $this->post('/usercontrol', [])->assertForbidden();
+    }
+
+    public function test_edit_modal_retains_directory_context_password_assignment_and_evaluation_targets(): void
+    {
+        $admin = $this->member('Admin');
+        $member = $this->member('Staff');
+        $this->member('Kadiv');
+        $this->member('Staff', 'B');
+        $password = $member->password;
+        $assignment = $member->id_jabatan;
+        $eligibility = app(EvaluationEligibility::class);
+        $targets = $eligibility->targetsFor($member)->pluck('id_user')->all();
+        $context = ['search' => 'Diperbarui', 'role' => $member->role_id, 'page' => 2];
+
+        $this->actingAs($admin)->put('/usercontrol/'.$member->getKey(), [
+            'nama' => 'Anggota Diperbarui', 'nim' => $member->nim, 'password' => '',
+            'role_id' => $member->role_id, 'id_jabatan' => $assignment, 'return_context' => $context,
+        ])->assertRedirect(route('userControl.index', $context))
+            ->assertSessionHas('success', 'Pengguna berhasil diperbarui.')->assertSessionHas('toast_id');
+
+        $updated = $member->fresh();
+        $this->assertSame('Anggota Diperbarui', $updated->nama);
+        $this->assertSame($password, $updated->password);
+        $this->assertSame($assignment, $updated->id_jabatan);
+        $this->assertSame($targets, $eligibility->targetsFor($updated)->pluck('id_user')->all());
+    }
+
+    public function test_edit_modal_validation_stays_in_its_error_bag_and_rejects_invalid_return_context(): void
+    {
+        $admin = $this->member('Admin');
+        $member = $this->member('Staff');
+        $this->actingAs($admin)->withHeader('X-Inertia-Error-Bag', 'editUser')
+            ->from('/usercontrol?search=Staff')->put('/usercontrol/'.$member->getKey(), [
+                'nama' => '', 'nim' => $member->nim, 'password' => '',
+                'role_id' => $member->role_id, 'id_jabatan' => $member->id_jabatan,
+            ])->assertRedirect('/usercontrol?search=Staff')->assertSessionHasErrors('nama');
+        $this->get('/usercontrol?search=Staff')->assertInertia(fn (Assert $page) => $page
+            ->component('UserControl/Index')->has('errors.editUser.nama')->missing('errors.nama'));
+        $this->putJson('/usercontrol/'.$member->getKey(), [
+            'nama' => 'Tidak Disimpan', 'nim' => $member->nim, 'role_id' => $member->role_id,
+            'return_context' => ['url' => 'https://example.invalid'],
+        ])->assertUnprocessable()->assertJsonValidationErrors('return_context');
+        $this->assertSame($member->nama, $member->fresh()->nama);
     }
 }

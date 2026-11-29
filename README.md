@@ -53,6 +53,10 @@ Untuk production, gunakan HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, `APP_U
 
 Zona waktu default adalah Asia/Jakarta dan dapat diatur melalui `APP_TIMEZONE`. Perubahan konfigurasi ini tidak mengonversi tanggal historis.
 
+Audit dependensi pada 26 November 2026 memperbarui `symfony/http-foundation` ke 7.4.24 melalui `composer.lock`. Parser header request digunakan sebelum autentikasi; regresi CVE-2026-108082 diuji pada halaman login. Gunakan `composer install` saat deployment agar versi dari lock file dipakai.
+
+Advisory lain masih dapat muncul dalam `composer audit` dan `npm audit`. Pada fitur saat ini tidak ditemukan penggunaan TokenGuard, Markdown/YAML dari pengguna, HTTP client server ke URL pengguna, email, atau SSR Vue; frontend juga tidak menerima konfigurasi Axios dari pengguna. Temuan yang membutuhkan jalur tersebut belum terbukti terjangkau, bukan dinyatakan bebas risiko. Vite tetap untuk development lokal: jangan membuka port dev server ke jaringan atau menjalankannya sebagai server production. Jika fitur, konfigurasi proxy, atau deployment berubah, tinjau kembali relevansi advisory.
+
 ## Pengujian
 
 - `php artisan test`: pengujian migrasi nyata pada database sementara, seeder/factory, autentikasi, role/target, transaksi/rollback, validasi kriteria, constraint, rekap, dan pengelolaan pengguna.
@@ -65,7 +69,7 @@ Tes otomatis menggunakan database sementara terisolasi. Tidak ada alasan menjala
 
 Antarmuka mengikuti prototipe campus yang disepakati: sidebar navy, tombol utama oranye pada dashboard anggota, serta font Plus Jakarta Sans dan Source Sans 3 yang disimpan lokal. Dashboard anggota menampilkan progres berdasarkan target yang benar-benar berhak dinilai. Form tidak memilih skor otomatis; semua kriteria harus terisi sebelum tahap tinjauan dan konfirmasi kirim.
 
-Rekap Admin mendukung pencarian nama/NIM, filter role, pengurutan, dan ekspor CSV sesuai hasil yang sedang ditampilkan. CSV melindungi teks yang dapat dibaca sebagai formula spreadsheet. Pencarian pengguna dilakukan di server pada seluruh data, dengan filter dan pagination tetap tersimpan di URL. Profil pribadi dan panduan tersedia untuk Admin serta anggota. Tampilan demo, pergantian role, dan angka contoh tidak digunakan dalam aplikasi.
+Rekap Admin mendukung pencarian nama/NIM, filter role, pengurutan, dan ekspor Excel (.xlsx) sesuai hasil yang sedang ditampilkan. ExcelJS dimuat saat ekspor dijalankan di browser. NIM disimpan sebagai teks, skor sebagai angka dua desimal, dan isi teks tidak dijadikan formula. File memiliki lebar kolom, pembungkusan teks, header beku, dan filter. Pencarian pengguna dilakukan di server pada seluruh data, dengan filter dan pagination tetap tersimpan di URL. Profil pribadi dan panduan tersedia untuk Admin serta anggota. Tampilan demo, pergantian role, dan angka contoh tidak digunakan dalam aplikasi.
 
 Tambah anggota dibuka sebagai modal di daftar pengguna, dengan tampilan penuh pada ponsel. Isian dipertahankan saat validasi gagal; penutupan formulir yang sudah diisi meminta konfirmasi. Setelah berhasil, modal menutup dan konteks pencarian/filter/halaman daftar tetap dipakai. URL tambah lama mengarahkan ke modal. Ubah pengguna tetap menggunakan halaman tersendiri; kedua formulir memakai `UserFields.vue`.
 
@@ -73,7 +77,7 @@ Notifikasi berhasil untuk tambah, ubah, hapus pengguna, dan perubahan password m
 
 Khusus autentikasi, seluruh pesan login/logout memakai toast: berhasil masuk, gagal masuk, isian login tidak valid, pembatasan percobaan, dan berhasil keluar. Toast kesalahan menetap sampai ditutup atau pengguna mencoba masuk lagi. Kolom yang tidak valid tetap ditandai tanpa pesan inline ganda. Tampilan login awal dipertahankan.
 
-Jalankan `node --test tests/Unit/workspace.test.mjs tests/Unit/toasts.test.mjs` untuk memeriksa kelengkapan skor, keamanan format CSV, antrean toast, jeda durasi, dan pencegahan pengulangan. Font beserta lisensinya berada di `resources/fonts`.
+Jalankan `node --test tests/Unit/workspace.test.mjs tests/Unit/toasts.test.mjs` untuk memeriksa kelengkapan skor, pembacaan ulang file Excel beserta tipe data dan formatnya, antrean toast, jeda durasi, dan pencegahan pengulangan. Font beserta lisensinya berada di `resources/fonts`.
 
 - `app/Support/EvaluationEligibility.php`: aturan target penilaian.
 - `app/Support/EvaluationWorkspace.php`: daftar target dan progres pribadi tanpa query per anggota.

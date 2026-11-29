@@ -1,6 +1,6 @@
 <template>
     <DashboardLayout title="Panduan">
-        <PageHeading title="Ruang panduan" description="Sedikit arahan untuk masukan yang lebih bermakna." />
+        <PageHeading title="Panduan penilaian" description="Ikuti langkah berikut sebelum mulai menilai." />
         <section
             class="bg-white border border-line rounded-xl overflow-hidden p-7.5 my-0 mx-auto max-[601px]:py-6
                 max-[601px]:px-5 w-full min-w-0 max-w-none"
@@ -12,8 +12,8 @@
             >
                 <BookOpen class="w-12 h-12 text-[#4874ac] shrink-0" aria-hidden="true" />
                 <div>
-                    <h2>Mulai dari pengalaman bersama.</h2>
-                    <p class="text-muted text-sm">Penilaian rekan kerja di E-Mailkomp</p>
+                    <h2>Cara menilai anggota</h2>
+                    <p class="text-muted text-sm">Pilih anggota, beri skor, lalu tinjau sebelum mengirim.</p>
                 </div>
             </div>
             <div class="grid gap-x-8 md:grid-cols-2 lg:grid-cols-3">
@@ -61,7 +61,7 @@ const sections = [
  { title: '01. Temukan rekanmu', body: 'Daftar anggota yang dapat dinilai mengikuti role, bidang, dan divisi akunmu. Kamu tidak dapat menilai diri sendiri. Jika daftar tidak sesuai, periksa profil dan hubungi Admin.' },
  { title: '02. Beri skor dengan perhatian', body: 'Gunakan pengalaman bekerja bersama sebagai dasar penilaian. Isi seluruh kriteria pada skala 1–5: sangat buruk, buruk, cukup, baik, dan sangat baik. Tidak ada jawaban yang dipilih otomatis.' },
  { title: '03. Tinjau sebelum mengirim', body: 'Periksa nama anggota dan seluruh jawaban pada halaman tinjauan. Penilaian hanya dapat dikirim satu kali untuk setiap anggota dan tidak dapat diubah setelah dikirim.' },
- { title: 'Siapa yang dapat melihat hasil?', body: 'Hasil penilaian hanya dapat dilihat Admin. Anggota melihat progres penilaiannya sendiri. Admin dapat membaca rata-rata per kriteria, jumlah penilai, dan mengekspor rekap CSV.' },
+ { title: 'Siapa yang dapat melihat hasil?', body: 'Hasil penilaian hanya dapat dilihat Admin. Anggota melihat progres penilaiannya sendiri. Admin dapat membaca rata-rata per kriteria, jumlah penilai, dan mengekspor rekap Excel (.xlsx).' },
  { title: 'Membaca angka dalam konteks', body: 'Rata-rata keseluruhan dihitung dari rata-rata kriteria yang tersedia, tanpa pembobotan. Tanda — berarti belum ada nilai. Pertimbangkan jumlah penilai saat membaca hasil, lalu gunakan masukan sebagai awal percakapan.' },
  { title: 'Butuh bantuan akun?', body: 'Hubungi Admin organisasi jika NIM, role, atau penempatan belum sesuai, atau jika kamu tidak dapat masuk. Password dapat diubah melalui profil menggunakan password saat ini.' },
 ];

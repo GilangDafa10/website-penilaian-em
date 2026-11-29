@@ -65,6 +65,21 @@ class AuthenticationTest extends EvaluationTestCase
         $this->get('/login')->assertInertia(fn (Assert $page) => $page->component('Login'));
     }
 
+    public function test_login_handles_cache_control_headers_with_excessive_whitespace(): void
+    {
+        // Regression for CVE-2026-108082: the old parser exhausted its regex
+        // backtrack limit and silently dropped these incoming directives.
+        $header = 'public'.str_repeat(' ', 18).', max-age=60';
+        $request = \Illuminate\Http\Request::create('/login', 'GET', server: [
+            'HTTP_CACHE_CONTROL' => $header,
+        ]);
+
+        $this->assertTrue($request->headers->hasCacheControlDirective('public'));
+        $this->assertSame('60', $request->headers->getCacheControlDirective('max-age'));
+        $this->withHeaders(['Cache-Control' => $header])->get('/login')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Login'));
+    }
+
     public function test_signed_in_users_cannot_open_or_submit_login_again(): void
     {
         $user = $this->account();

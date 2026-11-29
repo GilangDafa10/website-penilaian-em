@@ -1,47 +1,36 @@
 <template>
     <DashboardLayout title="Penilaian anggota">
-        <section
-            v-if="showSuccess && page.props.flash?.evaluationSubmitted"
-            class="max-w-172.5 text-center py-17.5 px-12.5 bg-white border border-line rounded-[18px] my-8.75 mx-auto
-                [&_h1]:text-[28px] [&_h1]:mb-4 [&_p]:text-[#73829a] [&_p]:text-[15px]
-                [&_[data-ui=welcome-actions]]:justify-center [&_[data-ui=welcome-actions]]:mt-7 max-[601px]:py-10.5
-                max-[601px]:px-6 max-[601px]:my-3 max-[601px]:mx-auto max-[601px]:[&_h1]:text-[25px]
-                max-[601px]:[&_p]:text-sm max-[601px]:[&_[data-ui=welcome-actions]]:flex-col"
-        >
-            <div
-                class="w-18.75 h-18.75 rounded-full bg-[#e7f5ee] text-[#27805b] grid place-items-center mt-0 mr-auto mb-7 ml-auto
-                    [&_svg]:h-8.5 [&_svg]:w-8.5"
+        <Teleport to="body">
+            <dialog
+                ref="successDialog"
+                class="m-auto w-[min(440px,calc(100vw_-_32px))] max-w-none max-h-[calc(100dvh_-_32px)] overflow-y-auto rounded-xl border border-line bg-white p-6 text-ink shadow-[0_20px_65px_#011b5433] backdrop:bg-[#00183f80] open:animate-[member-dialog-enter_180ms_ease-out] max-[601px]:p-5"
+                aria-labelledby="evaluation-success-title"
+                aria-describedby="evaluation-success-description"
+                @cancel.prevent="closeSuccess"
+                @click="onSuccessBackdrop"
+                @keydown="onSuccessKeydown"
             >
-                <Check aria-hidden="true" />
-            </div>
-            <h1>Terima kasih.<br />Masukanmu berarti.</h1>
-            <p>Penilaian untuk <strong>{{ page.props.flash.evaluationSubmitted.nama }}</strong> berhasil disimpan. Terima kasih sudah membantu rekanmu bertumbuh.</p>
-            <div
-                data-ui="welcome-actions"
-                class="flex items-center gap-3.75 max-[1191px]:gap-2.5 max-[801px]:[&>[data-ui=text-action]]:hidden
-                    max-[601px]:[&_[data-ui=btn]]:text-[11px]"
-            >
-                <button
-                    type="button"
-                    data-ui="btn"
-                    class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
-                        rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
-                        [&_svg]:w-4 bg-brand text-white hover:bg-[#173c7d] max-[601px]:py-3 max-[601px]:px-3.5
-                        max-[601px]:text-[11px] min-[601px]:text-[13px]"
-                    @click="showSuccess = false"
-                >Lihat anggota lainnya<ArrowRight aria-hidden="true" /></button>
-                <Link
-                    href="/dashboard"
-                    data-ui="btn"
-                    class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
-                        rounded-lg whitespace-nowrap transition-[background_.15s,translate_.15s] hover:-translate-y-px [&_svg]:h-4
-                        [&_svg]:w-4 border border-[#dce3ee] bg-white text-[#3d4c65] max-[601px]:py-3 max-[601px]:px-3.5
-                        max-[601px]:text-[11px] min-[601px]:text-[13px]"
-                >Kembali ke dashboard</Link>
-            </div>
-        </section>
-        <template v-else>
-            <PageHeading title="Penilaian anggota" description="Kenali rekanmu. Berikan masukan yang membangun." />
+                <h2 id="evaluation-success-title" class="text-xl">Penilaian tersimpan</h2>
+                <p id="evaluation-success-description" class="mt-2 text-sm leading-relaxed text-muted wrap-anywhere">{{ submitted?.nama }} sudah dinilai.</p>
+                <div class="mt-6 flex flex-wrap justify-end gap-3 max-[601px]:flex-col-reverse">
+                    <button
+                        type="button"
+                        class="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-4 py-2.5 text-sm font-semibold"
+                        :class="nextTarget ? 'bg-white text-brand hover:bg-slate-50' : 'bg-brand text-white hover:bg-[#173c7d]'"
+                        :data-success-primary="nextTarget ? undefined : ''"
+                        @click="closeSuccess"
+                    >{{ nextTarget ? 'Lihat daftar' : 'Selesai' }}</button>
+                    <Link
+                        v-if="nextTarget"
+                        :href="'/penilaian/create/' + encodeURIComponent(nextTarget.nim)"
+                        class="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#173c7d]"
+                        data-success-primary
+                        @click="closeSuccess"
+                    >Nilai berikutnya</Link>
+                </div>
+            </dialog>
+        </Teleport>
+            <PageHeading title="Penilaian anggota" description="Pilih anggota yang ingin kamu nilai." />
             <div
                 class="flex items-center justify-between gap-4.5 mb-5 flex-wrap max-[601px]:gap-3.25 max-[601px]:items-stretch
                     max-[601px]:[&_[data-ui=tabs]]:w-full max-[601px]:[&_[data-ui=tabs]]:justify-between
@@ -102,14 +91,13 @@
                 </section>
                 <EvaluationGuide />
             </div>
-        </template>
     </DashboardLayout>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ArrowRight, Check, Search, CircleCheck } from 'lucide-vue-next';
+import { Search, CircleCheck } from 'lucide-vue-next';
 import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
 import PageHeading from '@/Components/PageHeading.vue';
 import MemberRow from '@/Components/MemberRow.vue';
@@ -117,10 +105,52 @@ import EvaluationGuide from '@/Components/EvaluationGuide.vue';
 const props = defineProps({ daftarTarget: { type: Array, default: () => [] }, evaluation: { type: Object, default: () => ({ total: 0, completed: 0, remaining: 0 }) }, filters: { type: Object, default: () => ({ search: '' }) } });
 const page = usePage();
 const showSuccess = ref(Boolean(page.props.flash?.evaluationSubmitted));
+const submitted = computed(() => page.props.flash?.evaluationSubmitted);
+const nextTarget = computed(() => props.daftarTarget.find(target => !target.sudah_dinilai));
+const successDialog = ref(null);
+let previousOverflow = '', scrollLocked = false;
 const search = ref(props.filters.search || '');
 const filter = ref(search.value ? 'all' : 'pending');
 const tabs = computed(() => [{ key: 'pending', label: 'Belum dinilai', count: props.evaluation.remaining }, { key: 'done', label: 'Selesai', count: props.evaluation.completed }, { key: 'all', label: 'Semua', count: props.evaluation.total }]);
 const filtered = computed(() => props.daftarTarget.filter(target => (filter.value === 'all' || (filter.value === 'done') === Boolean(target.sudah_dinilai)) && [target.nama, target.nim, target.role?.nama_role, target.jabatan?.bidang, target.jabatan?.divisi].join(' ').toLocaleLowerCase('id-ID').includes(search.value.toLocaleLowerCase('id-ID').trim())));
 watch(() => props.filters.search, value => { search.value = value || ''; if (value) filter.value = 'all'; });
 watch(() => page.props.flash?.evaluationSubmitted, value => { showSuccess.value = Boolean(value); });
+function restoreScroll() {
+    if (!scrollLocked) return;
+    document.body.style.overflow = previousOverflow;
+    scrollLocked = false;
+}
+function closeSuccess() { showSuccess.value = false; }
+function onSuccessKeydown(event) {
+    if (event.key !== 'Tab') return;
+    const controls = [...successDialog.value.querySelectorAll('button:not([disabled]), a[href]')]
+        .filter(element => element.getClientRects().length);
+    if (event.shiftKey && document.activeElement === controls[0]) {
+        event.preventDefault();
+        controls.at(-1)?.focus();
+    } else if (!event.shiftKey && document.activeElement === controls.at(-1)) {
+        event.preventDefault();
+        controls[0]?.focus();
+    }
+}
+function onSuccessBackdrop(event) {
+    if (event.target !== successDialog.value) return;
+    const rect = successDialog.value.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSuccess();
+}
+watch(showSuccess, async show => {
+    await nextTick();
+    if (show && showSuccess.value && successDialog.value && !successDialog.value.open) {
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        scrollLocked = true;
+        successDialog.value.showModal();
+        successDialog.value.querySelector('[data-success-primary]')?.focus({ preventScroll: true });
+    } else if (!show) {
+        successDialog.value?.close();
+        restoreScroll();
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+    }
+}, { immediate: true, flush: 'post' });
+onBeforeUnmount(() => { successDialog.value?.close(); restoreScroll(); });
 </script>

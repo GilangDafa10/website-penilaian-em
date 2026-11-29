@@ -1,8 +1,11 @@
 <template>
-    <DashboardLayout title="Ubah pengguna"><UserEditor :key="user.id_user" :user="user" :roles="roles" :jabatans="jabatans" /></DashboardLayout>
+    <DashboardLayout title="Ubah pengguna">
+        <CreateUserModal :show="true" :user="user" :roles="roles" :jabatans="jabatans" @close="router.get('/usercontrol')" />
+    </DashboardLayout>
 </template>
 <script setup>
 import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
-import UserEditor from '@/Components/UserEditor.vue';
+import CreateUserModal from '@/Components/CreateUserModal.vue';
+import { router } from '@inertiajs/vue3';
 defineProps({ user: Object, roles: Array, jabatans: Array });
 </script>

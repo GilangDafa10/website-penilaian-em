@@ -5,7 +5,7 @@
                 href="/penilaian"
                 class="inline-flex items-center gap-1.75 text-xs text-[#69809f] mb-5 [&_svg]:w-3.5 [&_svg]:h-3.5"
             ><ArrowLeft aria-hidden="true" />Kembali ke daftar anggota</Link>
-            <PageHeading title="Berikan penilaian" description="Masukanmu membantu rekan satu tim bertumbuh." />
+            <PageHeading title="Berikan penilaian" description="Beri skor sesuai pengalamanmu bekerja bersama." />
             <section
                 class="flex gap-3.75 items-center bg-white py-5.25 px-6 rounded-xl border border-line mb-5.5
                     [&_[data-ui=avatar]]:w-12.75 [&_[data-ui=avatar]]:h-12.75 [&_[data-ui=avatar]]:text-base

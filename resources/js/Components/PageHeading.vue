@@ -10,14 +10,10 @@
             <h1>{{ title }}</h1>
             <p v-if="description">{{ description }}</p>
         </div>
-        <slot>
-            <span class="flex gap-2 items-center text-[#67738a] text-[13px] [&_svg]:w-4 [&_svg]:h-4 max-[601px]:hidden"><CalendarDays aria-hidden="true" />{{ today }}</span>
-        </slot>
+        <slot />
     </div>
 </template>
 
 <script setup>
-import { CalendarDays } from 'lucide-vue-next';
 defineProps({ title: String, description: String });
-const today = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
 </script>

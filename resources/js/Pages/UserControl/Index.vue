@@ -1,6 +1,6 @@
 <template>
     <DashboardLayout title="Kelola pengguna">
-        <PageHeading title="Kelola pengguna" description="Orang-orang di balik langkah organisasi.">
+        <PageHeading title="Kelola pengguna" description="Tambah anggota atau perbarui akun dan penempatannya.">
             <button
                 id="add-member-button"
                 type="button"
@@ -37,15 +37,17 @@
             </label>
             <div class="flex gap-2.5 flex-wrap max-[601px]:w-full max-[601px]:[&_[data-ui=select]]:flex-1
                      max-[601px]:[&_[data-ui=select]]:w-0">
-                <select
-                    v-model="role"
-                    data-ui="select"
-                    class="min-h-10.5 py-2 px-3.25 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
-                    aria-label="Filter role"
-                >
-                    <option value="">Semua role</option>
-                    <option v-for="item in roles" :key="item.id" :value="item.id">{{ item.nama_role }}</option>
-                </select>
+                <div data-ui="select" class="relative min-w-0">
+                    <select
+                        v-model="role"
+                        class="w-full min-w-0 min-h-10.5 appearance-none py-2 pl-3.25 pr-10 border border-[#dce3ee] rounded-lg bg-white text-[#52657f] text-[13px]"
+                        aria-label="Filter role"
+                    >
+                        <option value="">Semua role</option>
+                        <option v-for="item in roles" :key="item.id" :value="item.id">{{ item.nama_role }}</option>
+                    </select>
+                    <ChevronDown aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted" />
+                </div>
                 <button
                     data-ui="btn"
                     class="font-display inline-flex items-center justify-center gap-2.25 text-xs font-[650] py-3.25 px-4.5 min-h-11
@@ -106,14 +108,15 @@
                             <td class="text-muted">{{ user.jabatan?.divisi || 'Belum ditetapkan' }}</td>
                             <td>
                                 <div class="flex gap-1.75">
-                                    <Link
-                                        :href="'/usercontrol/' + user.id_user + '/edit'"
+                                    <button
+                                        type="button"
+                                        @click="editingUser = user"
                                         data-ui="btn"
                                         class="font-display inline-flex items-center justify-center gap-2.25 font-[650] rounded-lg whitespace-nowrap
                                             transition-[background_.15s,translate_.15s] hover:-translate-y-px border border-[#dce3ee] bg-white
                                             text-[#3d4c65] min-h-9 py-2 px-2.5 text-[11px] [&_svg]:h-3.5 [&_svg]:w-3.5"
                                         :aria-label="'Ubah pengguna ' + user.nama"
-                                    ><Pencil aria-hidden="true" />Ubah</Link>
+                                    ><Pencil aria-hidden="true" />Ubah</button>
                                     <button
                                         data-ui="btn"
                                         class="font-display inline-flex items-center justify-center gap-2.25 font-[650] rounded-lg whitespace-nowrap
@@ -179,20 +182,21 @@
             @confirm="confirmDelete"
          />
         <CreateUserModal
-            :show="creating"
+            :show="creating || Boolean(editingUser)"
+            :user="editingUser"
             :roles="roles"
             :jabatans="jabatans"
             :context="directoryContext"
             @close="closeCreate"
-            @saved="creating = false"
+            @saved="creating = false; editingUser = null"
          />
     </DashboardLayout>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Link, router, usePage } from '@inertiajs/vue3';
-import { Plus, Search, Pencil, Trash2 } from 'lucide-vue-next';
+import { router, usePage } from '@inertiajs/vue3';
+import { Plus, Search, Pencil, Trash2, ChevronDown } from 'lucide-vue-next';
 import DeleteModal from '@/Components/DeleteModal.vue';
 import CreateUserModal from '@/Components/CreateUserModal.vue';
 import ErrorSummary from '@/Components/ErrorSummary.vue';
@@ -202,14 +206,16 @@ import DashboardLayout from '@/Pages/Layouts/LayoutDashboard.vue';
 const props = defineProps({ users: Object, roles: { type: Array, default: () => [] }, jabatans: { type: Array, default: () => [] }, openCreate: Boolean, filters: { type: Object, default: () => ({}) } });
 const page = usePage();
 const creating = ref(props.openCreate);
+const editingUser = ref(null);
 const directoryContext = computed(() => ({ search: props.filters.search || '', role: props.filters.role || null, page: props.users.current_page }));
-const directoryErrors = computed(() => Object.fromEntries(Object.entries(page.props.errors || {}).filter(([key]) => key !== 'createUser')));
+const directoryErrors = computed(() => Object.fromEntries(Object.entries(page.props.errors || {}).filter(([key]) => !['createUser', 'editUser'].includes(key))));
 watch(() => props.openCreate, value => { if (value) creating.value = true; });
 const search = ref(props.filters.search || ''), role = ref(props.filters.role || '');
 watch(() => props.filters, value => { search.value = value.search || ''; role.value = value.role || ''; });
 const deleteTarget = ref(null), deleting = ref(false), deleteError = ref('');
 function closeCreate() {
  creating.value = false;
+ editingUser.value = null;
  if (props.openCreate) {
   const query = Object.fromEntries(Object.entries(directoryContext.value).filter(([key, value]) => value !== '' && value !== null && (key !== 'page' || value !== 1)));
   router.get('/usercontrol', query, {
